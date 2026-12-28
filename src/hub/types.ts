@@ -68,7 +68,14 @@ export type EngineId =
   | 'frontlineWar'
   | 'snakesLadders'
   | 'familyLudo'
-  | 'wouldYouRather';
+  | 'wouldYouRather'
+  // 6 Brand-New High-Octane Realistic Action Games (replacing #23, #24, #26, #27, #28, #38)
+  | 'driftRacer'
+  | 'helicopterStrike'
+  | 'jetFighter'
+  | 'zombieSiege'
+  | 'speedBoat'
+  | 'boxingChampion';
 
 export interface GameDef {
   id: number; // 1..58 (EXACTLY 58 unique games — zero duplicates!)

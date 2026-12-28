@@ -10,8 +10,8 @@ import featMultiImg from '../assets/images/feat_multi_1798444944734.jpg';
 import featRailImg from '../assets/images/feat_rail_dash_1798450592314.jpg';
 import featRingImg from '../assets/images/feat_ring_arena_1798450592862.jpg';
 import featSoccerImg from '../assets/images/feat_soccer_war_1798450593200.jpg';
-import appIconImg from '../assets/images/app_icon_clean.jpg';
-import heroImg from '../assets/images/app_hero_full.jpg';
+import appIconImg from '../assets/images/arrab_icon_clean.jpg';
+import heroImg from '../assets/images/arrab_hero_1798453770134.jpg';
 import { CATEGORIES, CATEGORY_LABELS, DIFFICULTY_META, GAMES_CATALOG } from '../hub/catalog';
 import { Difficulty, GameCategory, GameDef, HubStats } from '../hub/types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -25,11 +25,11 @@ interface GameHubProps {
 }
 
 const CAT_BANNER: Array<{ id: GameCategory | 'multiplayer'; title: string; sub: string; img: string }> = [
-  { id: 'sports', title: 'رياضة وواقعية', sub: 'بلياردو · بولينج · جزاء · غولف', img: catSkillImg },
-  { id: 'multiplayer', title: 'جماعية (2–4)', sub: 'دبابات · سومو · هوكي · تفاعل', img: featMultiImg },
-  { id: 'action', title: 'أكشن وفيزياء', sub: 'بينبول · جواهر · قلعة · طوب', img: catActionImg },
-  { id: 'numbers', title: 'أرقام ومنطق', sub: 'لوحة 100 · سودوكو · 2048', img: catNumbersImg },
+  { id: 'action', title: 'أكشن وقتال', sub: 'دريفت · مروحية · مقاتلات · زومبي', img: catActionImg },
+  { id: 'sports', title: 'رياضة وواقعية', sub: 'ملاكمة · زوارق · قدم · بلياردو', img: catSkillImg },
+  { id: 'multiplayer', title: 'جماعية (2–4)', sub: 'دبابات · سومو · هوكي · لودو', img: featMultiImg },
   { id: 'puzzle', title: 'ألغاز وذاكرة', sub: 'ألغام · ذاكرة · سيمون · 15', img: catPuzzleImg },
+  { id: 'numbers', title: 'ذكاء وتحدي', sub: 'لوحة 100 · جولة الفارس · 2048', img: catNumbersImg },
   { id: 'classic', title: 'كلاسيكيات', sub: 'إكس أو · 4 على التوالي · نرد', img: catClassicImg },
 ];
 
@@ -89,10 +89,10 @@ export const GameHub: React.FC<GameHubProps> = ({
           <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
             <img
               src={appIconImg}
-              alt="أرينا 58"
-              className="h-9 w-9 rounded-xl border border-[#E5C17B]/45 object-cover shadow-md"
+              alt="العراب"
+              className="h-9 w-9 rounded-xl border border-[#E5C17B]/55 object-cover shadow-md"
             />
-            <h1 className="text-base font-extrabold tracking-tight text-[#F4EFE6] sm:text-lg">أرينا 58</h1>
+            <h1 className="text-base font-extrabold tracking-tight text-[#E5C17B] sm:text-lg">العراب</h1>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -121,16 +121,16 @@ export const GameHub: React.FC<GameHubProps> = ({
         <section className="relative overflow-hidden rounded-3xl border border-[#E5C17B]/25 bg-[#081117] shadow-2xl">
           <img
             src={heroImg}
-            alt="أرينا 58 — عالم الألعاب الواقعية"
+            alt="العراب — عالم الألعاب الحركية والواقعية"
             className="h-[220px] w-full object-cover object-center sm:h-[260px]"
           />
-          <div className="absolute inset-0 bg-gradient-to-l from-[#071016]/95 via-[#071016]/72 to-[#071016]/20" />
+          <div className="absolute inset-0 bg-gradient-to-l from-[#071016]/95 via-[#071016]/70 to-[#071016]/15" />
           <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="max-w-xl">
                 <h2 className="text-2xl font-extrabold leading-tight text-[#F4EFE6] sm:text-4xl">
-                  أرينا 58
-                  <span className="block text-[#E5C17B]">58 لعبة واقعية فائقة الجودة</span>
+                  العراب
+                  <span className="block text-[#E5C17B]">58 لعبة حركية وواقعية فائقة السرعة</span>
                 </h2>
                 <p className="mt-2 text-xs font-medium text-[#F4EFE6]/85 sm:text-sm tabular-nums">
                   {GAMES_CATALOG.length} لعبة مختلفة بدون تكرار · لعبت {playedCount}/{GAMES_CATALOG.length} · تعمل 100% بدون إنترنت
@@ -228,8 +228,29 @@ export const GameHub: React.FC<GameHubProps> = ({
         {category === 'all' && !query && (
           <section className="mt-7">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-[#E5C17B]">الإضافات الجديدة الفائقة (51–58)</h3>
-              <span className="text-[11px] text-[#F4EFE6]/55">قضبان · مكعبات · مصارعة · قدم · حرب · لودو · لو خيروك</span>
+              <h3 className="text-sm font-extrabold text-[#E5C17B]">أقوى ألعاب الأكشن الجديدة (سرعة 60fps)</h3>
+              <span className="text-[11px] text-[#F4EFE6]/55">دريفت · مروحية · مقاتلات · زومبي · زوارق · ملاكمة</span>
+            </div>
+            <div className="mb-3 flex gap-2.5 overflow-x-auto pb-1.5">
+              {GAMES_CATALOG.filter((g) => [23, 24, 26, 27, 28, 38].includes(g.id)).map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => onSelectGame(g)}
+                  className="flex min-w-[205px] shrink-0 items-center gap-3 rounded-2xl border border-[#E5C17B]/40 bg-gradient-to-br from-[#1A2B36] to-[#0B151D] p-3 text-right shadow-md transition-transform hover:-translate-y-0.5 hover:border-[#E5C17B]"
+                >
+                  <span
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl font-extrabold text-[#0B161E] shadow"
+                    style={{ background: `radial-gradient(circle at 30% 25%, #FFFFFF, ${g.accent} 48%, ${g.accent})` }}
+                  >
+                    {g.symbol}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-extrabold text-[#F4EFE6]">{g.title}</div>
+                    <div className="mt-0.5 text-[10px] font-bold text-[#34D399]">أكشن واقعي · جديدة</div>
+                  </div>
+                </button>
+              ))}
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {([
@@ -251,7 +272,7 @@ export const GameHub: React.FC<GameHubProps> = ({
                     <div className="absolute inset-0 bg-gradient-to-t from-[#060E14]/95 via-[#060E14]/45 to-transparent" />
                     <div className="absolute inset-x-0 bottom-0 p-2.5">
                       <div className="truncate text-xs font-extrabold text-[#F4EFE6] sm:text-sm">{g.title}</div>
-                      <div className="text-[10px] font-bold text-[#E5C17B]">{card.tag} · جديدة</div>
+                      <div className="text-[10px] font-bold text-[#E5C17B]">{card.tag} · واقعية</div>
                     </div>
                   </button>
                 );

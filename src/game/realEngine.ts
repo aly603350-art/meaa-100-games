@@ -17,7 +17,8 @@ export function fitViewport(canvas: HTMLCanvasElement, vw: number, vh: number): 
   const rect = parent.getBoundingClientRect();
   const w = Math.max(1, rect.width);
   const h = Math.max(1, rect.height);
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const maxDpr = w < 640 ? 1.5 : 2;
+  const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   canvas.style.width = `${w}px`;
@@ -25,7 +26,7 @@ export function fitViewport(canvas: HTMLCanvasElement, vw: number, vh: number): 
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = 'low';
   }
   const scale = Math.min(w / vw, h / vh);
   return { scale, ox: (w - vw * scale) * 0.5, oy: (h - vh * scale) * 0.5, dpr, w, h };
@@ -242,7 +243,7 @@ export class JuiceFX {
         life: maxLife, maxLife, r: 2 + Math.random() * 3.2, color, gravity,
       });
     }
-    if (this.particles.length > 260) this.particles.splice(0, this.particles.length - 260);
+    if (this.particles.length > 140) this.particles.splice(0, this.particles.length - 140);
   }
 
   ring(x: number, y: number, maxR: number, color: string): void {
@@ -330,34 +331,17 @@ export class JuiceFX {
 
 export function drawArenaFrame(ctx: CanvasRenderingContext2D, vp: Viewport, vw: number, vh: number, shakeX = 0, shakeY = 0): void {
   ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
 
-  const bg = ctx.createRadialGradient(vp.w * 0.5, vp.h * 0.18, 20, vp.w * 0.5, vp.h * 0.5, Math.max(vp.w, vp.h) * 0.85);
-  bg.addColorStop(0, '#1E3A4D');
-  bg.addColorStop(0.5, '#0D1C26');
-  bg.addColorStop(1, '#04090E');
-  ctx.fillStyle = bg;
+  ctx.fillStyle = '#07111A';
   ctx.fillRect(0, 0, vp.w, vp.h);
 
   ctx.save();
   ctx.translate(vp.ox + shakeX, vp.oy + shakeY);
   ctx.scale(vp.scale, vp.scale);
 
-  // Subtle elevated drop shadow behind the playing arena
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-  ctx.beginPath();
-  ctx.roundRect(6, 12, vw - 12, vh - 12, 18);
-  ctx.fill();
-
-  // Polished metallic brass frame with subtle inner highlight
-  const rimGrad = ctx.createLinearGradient(0, 8, 0, vh - 8);
-  rimGrad.addColorStop(0, 'rgba(255, 240, 198, 0.55)');
-  rimGrad.addColorStop(0.5, 'rgba(229, 193, 123, 0.28)');
-  rimGrad.addColorStop(1, 'rgba(130, 96, 48, 0.42)');
-
-  ctx.fillStyle = 'rgba(7, 15, 22, 0.9)';
-  ctx.strokeStyle = rimGrad;
+  // Clean metallic brass frame with crisp inner arena clip
+  ctx.fillStyle = '#070F16';
+  ctx.strokeStyle = 'rgba(229, 193, 123, 0.45)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.roundRect(8, 8, vw - 16, vh - 16, 16);

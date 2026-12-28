@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronUp, RotateCcw, Star, Volume2, VolumeX } from 'lucide-react';
 import { ClassicGames } from '../games/board/ClassicGames';
 import { ExtraBrainGames } from '../games/board/ExtraBrainGames';
@@ -10,6 +10,7 @@ import { BallsGameView } from '../games/canvas/BallsGameView';
 import { ExcitingActionGames } from '../games/canvas/ExcitingActionGames';
 import { ExcitingSkillGames } from '../games/canvas/ExcitingSkillGames';
 import { SkillCanvasGames } from '../games/canvas/SkillCanvasGames';
+import { ExtremeActionGames } from '../games/featured/ExtremeActionGames';
 import { ActionFeaturedGames } from '../games/featured/ActionFeaturedGames';
 import { PartyBoardGames } from '../games/featured/PartyBoardGames';
 import { SportsCombatGames } from '../games/featured/SportsCombatGames';
@@ -62,8 +63,13 @@ export const GameHost: React.FC<GameHostProps> = ({
     window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   };
 
+  const lastScoreAtRef = useRef(0);
   const handleScore = useCallback((s: number) => {
-    setScore(s);
+    const now = performance.now();
+    if (s === 0 || now - lastScoreAtRef.current >= 85) {
+      lastScoreAtRef.current = now;
+      setScore((prev) => (prev === s ? prev : s));
+    }
   }, []);
 
   const handleFinish = useCallback(
@@ -100,6 +106,13 @@ export const GameHost: React.FC<GameHostProps> = ({
     const props = { game, bestScore, resetSignal, difficulty, onScoreChange: handleScore, onFinish: handleFinish };
 
     switch (game.engine) {
+      case 'driftRacer':
+      case 'helicopterStrike':
+      case 'jetFighter':
+      case 'zombieSiege':
+      case 'speedBoat':
+      case 'boxingChampion':
+        return <ExtremeActionGames {...props} />;
       case 'railDash':
       case 'blockWorld':
       case 'frontlineWar':

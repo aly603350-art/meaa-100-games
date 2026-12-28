@@ -15,9 +15,9 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'أرينا 58 — 58 لعبة واقعية',
-          short_name: 'أرينا 58',
-          description: 'أرينا 58 — 58 لعبة واقعية وممتعة تعمل بالكامل بدون إنترنت بمحرك فيزياء وجودة صورة فائقة.',
+          name: 'العراب — 58 لعبة واقعية',
+          short_name: 'العراب',
+          description: 'العراب — 58 لعبة حركية وواقعية فائقة السرعة تعمل بالكامل بدون إنترنت.',
           lang: 'ar',
           dir: 'rtl',
           theme_color: '#0E1B24',
