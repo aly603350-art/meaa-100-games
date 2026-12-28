@@ -59,10 +59,19 @@ export type EngineId =
   | 'darts'
   | 'tankDuel'
   | 'sumoArena'
-  | 'partyReflex';
+  | 'partyReflex'
+  // 8 Brand-New High-Graphics Featured Games (51–58)
+  | 'railDash'
+  | 'blockWorld'
+  | 'ringWrestling'
+  | 'soccerMatch'
+  | 'frontlineWar'
+  | 'snakesLadders'
+  | 'familyLudo'
+  | 'wouldYouRather';
 
 export interface GameDef {
-  id: number; // 1..50 (EXACTLY 50 unique games — zero duplicates!)
+  id: number; // 1..58 (EXACTLY 58 unique games — zero duplicates!)
   title: string;
   subtitle: string;
   goal: string; // Crystal-clear 1-line objective in Arabic

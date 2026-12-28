@@ -5,8 +5,13 @@ import catClassicImg from '../assets/images/cat_classic_1798444928973.jpg';
 import catNumbersImg from '../assets/images/cat_numbers_1798444927970.jpg';
 import catPuzzleImg from '../assets/images/cat_puzzle_1798444928320.jpg';
 import catSkillImg from '../assets/images/cat_skill_1798444927506.jpg';
+import featBlockImg from '../assets/images/feat_block_world_1798450591888.jpg';
 import featMultiImg from '../assets/images/feat_multi_1798444944734.jpg';
-import heroImg from '../assets/images/hub_hero_1798444926543.jpg';
+import featRailImg from '../assets/images/feat_rail_dash_1798450592314.jpg';
+import featRingImg from '../assets/images/feat_ring_arena_1798450592862.jpg';
+import featSoccerImg from '../assets/images/feat_soccer_war_1798450593200.jpg';
+import appIconImg from '../assets/images/app_icon_clean.jpg';
+import heroImg from '../assets/images/app_hero_full.jpg';
 import { CATEGORIES, CATEGORY_LABELS, DIFFICULTY_META, GAMES_CATALOG } from '../hub/catalog';
 import { Difficulty, GameCategory, GameDef, HubStats } from '../hub/types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -82,10 +87,12 @@ export const GameHub: React.FC<GameHubProps> = ({
       <header className="sticky top-0 z-20 border-b border-[#E5C17B]/18 bg-[#081219]/92 px-4 py-3 backdrop-blur-sm sm:px-6">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3">
           <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
-            <span className="flex h-9 w-11 items-center justify-center rounded-xl border border-[#E5C17B]/45 bg-gradient-to-br from-[#1C3240] to-[#0D1A23] text-sm font-extrabold text-[#E5C17B] tabular-nums shadow-inner">
-              50
-            </span>
-            <h1 className="text-base font-extrabold tracking-tight text-[#F4EFE6] sm:text-lg">ألعاب واقعية بدون إنترنت</h1>
+            <img
+              src={appIconImg}
+              alt="أرينا 58"
+              className="h-9 w-9 rounded-xl border border-[#E5C17B]/45 object-cover shadow-md"
+            />
+            <h1 className="text-base font-extrabold tracking-tight text-[#F4EFE6] sm:text-lg">أرينا 58</h1>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -114,18 +121,18 @@ export const GameHub: React.FC<GameHubProps> = ({
         <section className="relative overflow-hidden rounded-3xl border border-[#E5C17B]/25 bg-[#081117] shadow-2xl">
           <img
             src={heroImg}
-            alt="طاولة الألعاب الواقعية"
+            alt="أرينا 58 — عالم الألعاب الواقعية"
             className="h-[220px] w-full object-cover object-center sm:h-[260px]"
           />
-          <div className="absolute inset-0 bg-gradient-to-l from-[#071016]/95 via-[#071016]/78 to-[#071016]/25" />
+          <div className="absolute inset-0 bg-gradient-to-l from-[#071016]/95 via-[#071016]/72 to-[#071016]/20" />
           <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="max-w-xl">
                 <h2 className="text-2xl font-extrabold leading-tight text-[#F4EFE6] sm:text-4xl">
-                  50 لعبة واقعية
-                  <span className="block text-[#E5C17B]">بمحرك فيزياء متطور</span>
+                  أرينا 58
+                  <span className="block text-[#E5C17B]">58 لعبة واقعية فائقة الجودة</span>
                 </h2>
-                <p className="mt-2 text-xs font-medium text-[#F4EFE6]/80 sm:text-sm tabular-nums">
+                <p className="mt-2 text-xs font-medium text-[#F4EFE6]/85 sm:text-sm tabular-nums">
                   {GAMES_CATALOG.length} لعبة مختلفة بدون تكرار · لعبت {playedCount}/{GAMES_CATALOG.length} · تعمل 100% بدون إنترنت
                 </p>
               </div>
@@ -191,15 +198,67 @@ export const GameHub: React.FC<GameHubProps> = ({
           })}
         </section>
 
-        {/* Featured 10 Brand-New Realistic Games Shelf */}
+        {/* Dedicated Multiplayer Arena Showcase Banner */}
+        {category === 'multiplayer' && (
+          <section className="relative mt-6 overflow-hidden rounded-3xl border border-[#E5C17B]/35 bg-[#0A151D] shadow-2xl">
+            <img src={featMultiImg} alt="ساحة اللعب الجماعي" className="h-36 w-full object-cover object-center sm:h-40" />
+            <div className="absolute inset-0 bg-gradient-to-l from-[#071016]/95 via-[#071016]/75 to-[#071016]/30" />
+            <div className="absolute inset-0 flex flex-wrap items-center justify-between gap-3 p-5 sm:px-7">
+              <div>
+                <h3 className="text-xl font-extrabold text-[#F4EFE6] sm:text-2xl">
+                  ساحة اللعب الجماعي <span className="text-[#E5C17B]">(2–4 لاعبين)</span>
+                </h3>
+                <p className="mt-1 text-xs text-[#F4EFE6]/80">
+                  {filtered.length} لعبة محلية ممتعة على نفس الهاتف — دبابات · سومو · مصارعة · قدم · لودو · لو خيروك
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={pickRandom}
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#E5C17B] px-4 text-xs font-extrabold text-[#0B161E] shadow-lg transition-transform hover:bg-[#EDD095] active:scale-95"
+              >
+                <Users className="h-4 w-4" />
+                <span>مباراة جماعية عشوائية</span>
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Featured 8 Brand-New High-Graphics Games Shelf (with photorealistic art!) */}
         {category === 'all' && !query && (
           <section className="mt-7">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-[#E5C17B]">الأكثر واقعية وجديد التحديث (41–50)</h3>
-              <span className="text-[11px] text-[#F4EFE6]/55">فيزياء ثلاثية الأبعاد + جماعية 2–4</span>
+              <h3 className="text-sm font-extrabold text-[#E5C17B]">الإضافات الجديدة الفائقة (51–58)</h3>
+              <span className="text-[11px] text-[#F4EFE6]/55">قضبان · مكعبات · مصارعة · قدم · حرب · لودو · لو خيروك</span>
             </div>
-            <div className="flex gap-3 overflow-x-auto pb-2">
-              {realisticNew.map((g) => (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {([
+                { id: 51, img: featRailImg, tag: 'منظور 3D' },
+                { id: 52, img: featBlockImg, tag: 'عالم حر' },
+                { id: 53, img: featRingImg, tag: '1–2 لاعب' },
+                { id: 54, img: featSoccerImg, tag: '1–2 لاعب' },
+              ] as const).map((card) => {
+                const g = GAMES_CATALOG.find((x) => x.id === card.id);
+                if (!g) return null;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => onSelectGame(g)}
+                    className="group relative overflow-hidden rounded-2xl border border-[#E5C17B]/35 bg-[#0A151D] text-right shadow-lg transition-transform hover:-translate-y-0.5 hover:border-[#E5C17B]"
+                  >
+                    <img src={card.img} alt={g.title} className="h-28 w-full object-cover transition-transform duration-300 group-hover:scale-105 sm:h-32" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#060E14]/95 via-[#060E14]/45 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 p-2.5">
+                      <div className="truncate text-xs font-extrabold text-[#F4EFE6] sm:text-sm">{g.title}</div>
+                      <div className="text-[10px] font-bold text-[#E5C17B]">{card.tag} · جديدة</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
+              {realisticNew.filter((g) => g.id >= 55).map((g) => (
                 <button
                   key={g.id}
                   type="button"
@@ -269,7 +328,7 @@ export const GameHub: React.FC<GameHubProps> = ({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث باسم اللعبة أو رقمها (1–50)..."
+              placeholder="ابحث باسم اللعبة أو رقمها (1–58)..."
               className="h-11 w-full rounded-xl border border-[#E5C17B]/20 bg-[#0D1A23] pr-10 pl-4 text-sm text-[#F4EFE6] placeholder:text-[#F4EFE6]/40 focus:border-[#E5C17B]/60 focus:outline-none"
             />
           </div>

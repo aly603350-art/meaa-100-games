@@ -153,81 +153,169 @@ export const ExcitingSkillGames: React.FC<GameRuntimeProps> = ({
       return () => { cancelAnimationFrame(rafId); canvas.removeEventListener('pointerdown', onP); window.removeEventListener('keydown', onK); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); window.removeEventListener('blur', onBlur); window.removeEventListener('resize', onResize); };
     }
 
-    // ==================== 2. AIR HOCKEY (1P AI / 2P LOCAL) ====================
+    // ==================== 2. AIR HOCKEY (REALISTIC 1P AI / 2P MULTI-TOUCH) ====================
     if (game.engine === 'airHockey') {
-      let px = VW / 2; let py = VH - 140;
-      let ax = VW / 2; let ay = 140;
+      let px = VW / 2; let py = VH - 140; let pvx = 0; let pvy = 0;
+      let ax = VW / 2; let ay = 140; let avx = 0; let avy = 0;
       let kx = VW / 2; let ky = VH / 2; let kvx = 185 * df.speed; let kvy = 250 * df.speed;
-      let aiScore = 0; const goalW = 160;
-      const resetPuck = (dir: number) => { kx = VW / 2; ky = VH / 2; kvx = (Math.random() - 0.5) * 220; kvy = dir * 240 * df.speed; };
+      let aiScore = 0; const goalW = 164; let goalFlash = 0; let flashColor = '#10B981';
+      const puckTrail: Array<{ x: number; y: number }> = [];
+      const resetPuck = (dir: number) => {
+        kx = VW / 2; ky = VH / 2;
+        kvx = (Math.random() - 0.5) * 210; kvy = dir * 240 * df.speed;
+        puckTrail.length = 0;
+      };
 
-      const activePtrs = new Map<number, { x: number; y: number }>();
-      const onPD = (e: PointerEvent) => { soundEngine.unlock(); activePtrs.set(e.pointerId, toWorld(e.clientX, e.clientY)); };
-      const onPM = (e: PointerEvent) => {
-        if (activePtrs.has(e.pointerId) || e.pointerType === 'mouse') {
-          const pt = toWorld(e.clientX, e.clientY);
-          if (twoPlayer && pt.y < VH / 2) { ax = Math.max(44, Math.min(VW - 44, pt.x)); ay = Math.max(48, Math.min(VH / 2 - 34, pt.y)); }
-          else { px = Math.max(44, Math.min(VW - 44, pt.x)); py = Math.max(VH / 2 + 34, Math.min(VH - 48, pt.y)); }
+      const ptrRole = new Map<number, 'p1' | 'p2'>();
+      const onPD = (e: PointerEvent) => {
+        soundEngine.unlock();
+        const pt = toWorld(e.clientX, e.clientY);
+        const role: 'p1' | 'p2' = twoPlayer && pt.y < VH / 2 ? 'p2' : 'p1';
+        ptrRole.set(e.pointerId, role);
+        if (role === 'p2') {
+          ax = Math.max(44, Math.min(VW - 44, pt.x));
+          ay = Math.max(48, Math.min(VH / 2 - 34, pt.y));
+        } else {
+          px = Math.max(44, Math.min(VW - 44, pt.x));
+          py = Math.max(VH / 2 + 34, Math.min(VH - 48, pt.y));
         }
       };
-      const onPU = (e: PointerEvent) => activePtrs.delete(e.pointerId);
+      const onPM = (e: PointerEvent) => {
+        const role = ptrRole.get(e.pointerId);
+        if (!role && e.pointerType !== 'mouse') return;
+        const pt = toWorld(e.clientX, e.clientY);
+        if (role === 'p2' || (!role && twoPlayer && pt.y < VH / 2)) {
+          ax = Math.max(44, Math.min(VW - 44, pt.x));
+          ay = Math.max(48, Math.min(VH / 2 - 34, pt.y));
+        } else {
+          px = Math.max(44, Math.min(VW - 44, pt.x));
+          py = Math.max(VH / 2 + 34, Math.min(VH - 48, pt.y));
+        }
+      };
+      const onPU = (e: PointerEvent) => ptrRole.delete(e.pointerId);
       canvas.addEventListener('pointerdown', onPD);
       canvas.addEventListener('pointermove', onPM);
       window.addEventListener('pointerup', onPU);
 
-      const collideMallet = (mx: number, my: number, mR: number) => {
+      const collideMallet = (mx: number, my: number, mvx: number, mvy: number, mR: number) => {
         const dx = kx - mx; const dy = ky - my; const d = Math.hypot(dx, dy);
         if (d < mR + 18 && d > 0.1) {
           const nx = dx / d; const ny = dy / d;
-          kx = mx + nx * (mR + 18); ky = my + ny * (mR + 18);
-          const spd = Math.min(720, Math.max(390 * df.speed, Math.hypot(kvx, kvy) * 1.16));
-          kvx = nx * spd; kvy = ny * spd;
-          soundEngine.billiardHit(0.75); fx.kickShake(3); fx.burst(kx, ky, '#E5C17B', 6, 150, 0);
+          kx = mx + nx * (mR + 18.5); ky = my + ny * (mR + 18.5);
+          const malletSpd = Math.min(340, Math.hypot(mvx, mvy) * 0.45);
+          const spd = Math.min(820, Math.max(390 * df.speed, Math.hypot(kvx, kvy) * 1.08 + malletSpd * 0.55));
+          kvx = nx * spd + mvx * 0.22; kvy = ny * spd + mvy * 0.22;
+          const intensity = Math.min(1, spd / 720);
+          soundEngine.billiardHit(0.55 + intensity * 0.45);
+          fx.kickShake(2.5 + intensity * 4.5);
+          fx.ring(kx, ky, 34 + intensity * 24, '#7DD3FC');
+          fx.burst(kx, ky, '#FEF08A', 7, 170, 0);
         }
       };
 
       const loop = (now: number) => {
         const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000)); lastTime = now;
+        goalFlash = Math.max(0, goalFlash - dt * 1.8);
+        const opx = px; const opy = py; const oax = ax; const oay = ay;
+
         if (!ended) {
           if (!twoPlayer) {
-            const tAx = Math.max(54, Math.min(VW - 54, ky < VH / 2 ? kx : VW / 2));
-            ax += (tAx - ax) * Math.min(1, dt * 5.2 * df.ai);
-            ay += ((ky < VH / 2 - 40 ? Math.min(270, ky - 40) : 120) - ay) * Math.min(1, dt * 4.5 * df.ai);
+            const tAx = Math.max(54, Math.min(VW - 54, ky < VH / 2 ? kx : VW / 2 + Math.sin(now * 0.002) * 45));
+            ax += (tAx - ax) * Math.min(1, dt * 5.8 * df.ai);
+            ay += ((ky < VH / 2 - 30 ? Math.min(276, Math.max(56, ky - 26)) : 118) - ay) * Math.min(1, dt * 4.8 * df.ai);
           }
-          kx += kvx * dt; ky += kvy * dt; kvx *= 0.997; kvy *= 0.997;
-          if (kx < 30) { kx = 30; kvx = Math.abs(kvx); soundEngine.clink(0.45); }
-          if (kx > VW - 30) { kx = VW - 30; kvx = -Math.abs(kvx); soundEngine.clink(0.45); }
+          pvx = Math.max(-900, Math.min(900, (px - opx) / dt));
+          pvy = Math.max(-900, Math.min(900, (py - opy) / dt));
+          avx = Math.max(-900, Math.min(900, (ax - oax) / dt));
+          avy = Math.max(-900, Math.min(900, (ay - oay) / dt));
+
+          kx += kvx * dt; ky += kvy * dt;
+          kvx *= Math.pow(0.84, dt); kvy *= Math.pow(0.84, dt);
+          if (Math.hypot(kvx, kvy) > 220) {
+            puckTrail.push({ x: kx, y: ky });
+            if (puckTrail.length > 9) puckTrail.shift();
+          } else if (puckTrail.length > 0) puckTrail.shift();
+
+          if (kx < 30) { kx = 30; kvx = Math.abs(kvx) * 0.94; soundEngine.clink(0.45); fx.burst(20, ky, '#38BDF8', 4, 90, 0); }
+          if (kx > VW - 30) { kx = VW - 30; kvx = -Math.abs(kvx) * 0.94; soundEngine.clink(0.45); fx.burst(VW - 20, ky, '#38BDF8', 4, 90, 0); }
           const inGoal = Math.abs(kx - VW / 2) < goalW / 2;
           if (ky < 30) {
             if (inGoal) {
-              setScore(score + 1); soundEngine.levelUp(); fx.kickShake(8); fx.burst(kx, 24, '#34D399', 18, 220, 60);
-              if (score >= 5) finish(true, `فاز الأزرق ${score} - ${aiScore}`); else resetPuck(1);
-            } else { ky = 30; kvy = Math.abs(kvy); }
+              setScore(score + 1); soundEngine.levelUp(); fx.kickShake(9); goalFlash = 1; flashColor = '#10B981';
+              fx.burst(kx, 24, '#34D399', 24, 250, 60);
+              fx.text(VW / 2, VH / 2, 'هدف للأزرق! ⚡', '#34D399', 28);
+              if (score >= 5) finish(true, `فاز الأزرق ${score} - ${aiScore} 🏆`); else resetPuck(1);
+            } else { ky = 30; kvy = Math.abs(kvy) * 0.94; soundEngine.clink(0.4); }
           }
           if (ky > VH - 30) {
             if (inGoal) {
-              aiScore++; soundEngine.explosion(0.5); fx.kickShake(8); fx.burst(kx, VH - 24, '#E05A47', 18, 220, 60);
-              if (aiScore >= 5) finish(false, twoPlayer ? `فاز الأحمر ${aiScore} - ${score}` : `خسرت ${score} - ${aiScore}`); else resetPuck(-1);
-            } else { ky = VH - 30; kvy = -Math.abs(kvy); }
+              aiScore++; soundEngine.explosion(0.55); fx.kickShake(9); goalFlash = 1; flashColor = '#E05A47';
+              fx.burst(kx, VH - 24, '#E05A47', 24, 250, 60);
+              fx.text(VW / 2, VH / 2, 'هدف للأحمر! ⚡', '#FCA5A5', 28);
+              if (aiScore >= 5) finish(false, twoPlayer ? `فاز الأحمر ${aiScore} - ${score} 🏆` : `خسرت ${score} - ${aiScore}`); else resetPuck(-1);
+            } else { ky = VH - 30; kvy = -Math.abs(kvy) * 0.94; soundEngine.clink(0.4); }
           }
-          collideMallet(px, py, 28);
-          collideMallet(ax, ay, 28);
+          collideMallet(px, py, pvx, pvy, 28);
+          collideMallet(ax, ay, avx, avy, 28);
         }
 
         fx.step(dt); const sh = fx.shakeOffset();
         drawArenaFrame(ctx, vp, VW, VH, sh.x, sh.y);
-        ctx.fillStyle = getSurfacePattern(ctx, 'slate') ?? '#0E1F2A'; ctx.fillRect(10, 10, VW - 20, VH - 20);
-        ctx.strokeStyle = 'rgba(56,189,248,0.28)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(12, VH / 2); ctx.lineTo(VW - 12, VH / 2); ctx.stroke();
-        ctx.beginPath(); ctx.arc(VW / 2, VH / 2, 72, 0, Math.PI * 2); ctx.stroke();
+        // Glossy frosted ice table
+        const ice = ctx.createLinearGradient(0, 0, VW, VH);
+        ice.addColorStop(0, '#091A28'); ice.addColorStop(0.5, '#0E2436'); ice.addColorStop(1, '#081826');
+        ctx.fillStyle = ice; ctx.fillRect(10, 10, VW - 20, VH - 20);
+        // Subtle air-table perforations
+        ctx.fillStyle = 'rgba(125,211,252,0.06)';
+        for (let gx = 42; gx < VW - 24; gx += 32) {
+          for (let gy = 46; gy < VH - 24; gy += 32) {
+            ctx.beginPath(); ctx.arc(gx, gy, 1.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // Ice rink markings & neon borders
+        ctx.strokeStyle = 'rgba(56,189,248,0.42)'; ctx.lineWidth = 4;
+        ctx.strokeRect(12, 12, VW - 24, VH - 24);
+        ctx.strokeStyle = 'rgba(224,90,71,0.4)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(14, VH / 2); ctx.lineTo(VW - 14, VH / 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(56,189,248,0.34)';
+        ctx.beginPath(); ctx.arc(VW / 2, VH / 2, 74, 0, Math.PI * 2); ctx.stroke();
+        // Goal creases
+        ctx.strokeStyle = 'rgba(224,90,71,0.55)';
+        ctx.beginPath(); ctx.arc(VW / 2, 14, goalW * 0.56, 0, Math.PI); ctx.stroke();
+        ctx.strokeStyle = 'rgba(16,185,129,0.55)';
+        ctx.beginPath(); ctx.arc(VW / 2, VH - 14, goalW * 0.56, Math.PI, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#E05A47'; ctx.fillRect(VW / 2 - goalW / 2, 10, goalW, 11);
         ctx.fillStyle = '#10B981'; ctx.fillRect(VW / 2 - goalW / 2, VH - 21, goalW, 11);
-        ctx.font = '800 28px "Cairo", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(224,90,71,0.78)'; ctx.fillText(`${aiScore}`, VW / 2, VH / 2 - 28);
-        ctx.fillStyle = 'rgba(16,185,129,0.88)'; ctx.fillText(`${score}`, VW / 2, VH / 2 + 42);
-        drawGlossySphere(ctx, ax, ay, 28, '#E05A47', { rimColor: '#E5C17B' });
-        drawGlossySphere(ctx, px, py, 28, '#38BDF8', { rimColor: '#E5C17B' });
-        drawGlossySphere(ctx, kx, ky, 18, '#F4EFE6');
+
+        // Scores (top flipped in 2P mode for tabletop play!)
+        ctx.font = '800 32px "Cairo", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.save();
+        ctx.translate(VW / 2, VH / 2 - 36);
+        if (twoPlayer) ctx.rotate(Math.PI);
+        ctx.fillStyle = 'rgba(224,90,71,0.88)'; ctx.fillText(`${aiScore}`, 0, 0);
+        ctx.restore();
+        ctx.fillStyle = 'rgba(52,211,153,0.92)'; ctx.fillText(`${score}`, VW / 2, VH / 2 + 38);
+
+        // Glowing puck speed trail
+        for (let i = 0; i < puckTrail.length; i++) {
+          const pt = puckTrail[i];
+          const a = ((i + 1) / (puckTrail.length + 1)) * 0.36;
+          ctx.fillStyle = `rgba(254,240,138,${a})`;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, 16 * (0.45 + 0.5 * (i / puckTrail.length)), 0, Math.PI * 2); ctx.fill();
+        }
+
+        drawGlossySphere(ctx, ax, ay, 28, '#E05A47', { rimColor: '#FEF08A' });
+        ctx.strokeStyle = '#7F1D1D'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ax, ay, 13, 0, Math.PI * 2); ctx.stroke();
+        drawGlossySphere(ctx, px, py, 28, '#0EA5E9', { rimColor: '#FEF08A' });
+        ctx.strokeStyle = '#0C4A6E'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 13, 0, Math.PI * 2); ctx.stroke();
+        drawGlossySphere(ctx, kx, ky, 18, '#F8FAFC', { rimColor: '#FEF08A' });
+
+        if (goalFlash > 0) {
+          ctx.fillStyle = flashColor;
+          ctx.globalAlpha = goalFlash * 0.24;
+          ctx.fillRect(0, 0, VW, VH);
+          ctx.globalAlpha = 1;
+        }
         fx.render(ctx); ctx.restore();
         rafId = requestAnimationFrame(loop);
       };

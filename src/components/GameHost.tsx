@@ -10,6 +10,9 @@ import { BallsGameView } from '../games/canvas/BallsGameView';
 import { ExcitingActionGames } from '../games/canvas/ExcitingActionGames';
 import { ExcitingSkillGames } from '../games/canvas/ExcitingSkillGames';
 import { SkillCanvasGames } from '../games/canvas/SkillCanvasGames';
+import { ActionFeaturedGames } from '../games/featured/ActionFeaturedGames';
+import { PartyBoardGames } from '../games/featured/PartyBoardGames';
+import { SportsCombatGames } from '../games/featured/SportsCombatGames';
 import { MultiplayerArenaGames } from '../games/realistic/MultiplayerArenaGames';
 import { SportsFieldGames } from '../games/realistic/SportsFieldGames';
 import { SportsTableGames } from '../games/realistic/SportsTableGames';
@@ -97,6 +100,17 @@ export const GameHost: React.FC<GameHostProps> = ({
     const props = { game, bestScore, resetSignal, difficulty, onScoreChange: handleScore, onFinish: handleFinish };
 
     switch (game.engine) {
+      case 'railDash':
+      case 'blockWorld':
+      case 'frontlineWar':
+        return <ActionFeaturedGames {...props} />;
+      case 'ringWrestling':
+      case 'soccerMatch':
+        return <SportsCombatGames {...props} />;
+      case 'snakesLadders':
+      case 'familyLudo':
+      case 'wouldYouRather':
+        return <PartyBoardGames {...props} />;
       case 'billiards':
       case 'bowling':
       case 'miniGolf':
@@ -305,7 +319,7 @@ export const GameHost: React.FC<GameHostProps> = ({
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <button type="button" onClick={onBack} className="flex min-h-[42px] w-full items-center justify-center rounded-xl text-xs font-semibold text-[#F4EFE6]/70 hover:bg-white/5 hover:text-[#F4EFE6]">
-                كل الألعاب (50)
+                كل الألعاب (58)
               </button>
             </div>
           </div>

@@ -1,6 +1,6 @@
 {
-  "appId": "com.meaa100.games",
-  "appName": "مئة 100",
+  "appId": "com.arena58.games",
+  "appName": "أرينا 58",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

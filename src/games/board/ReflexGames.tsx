@@ -41,7 +41,7 @@ const SimonGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onScor
     if (showing) return;
     soundEngine.unlock();
     setLit(pad); soundEngine.tile(pad + 2);
-    window.setTimeout(() => setLit(null), 150);
+    timers.current.push(window.setTimeout(() => setLit(null), 150));
     if (pad !== seq[userIdx]) {
       soundEngine.gameOver();
       onFinish({ won: false, score: round, subtitle: `وصلت إلى الجولة ${round}` });

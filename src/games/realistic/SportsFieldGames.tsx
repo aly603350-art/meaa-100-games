@@ -10,10 +10,14 @@ import {
 import { soundEngine } from '../../game/sound';
 import { GameRuntimeProps } from '../../hub/types';
 
-// ================= 42. PENALTY SHOOTOUT (1P / 2P) =================
+// ================= 42. PENALTY SHOOTOUT (1P AI / 2P ROLE-SWAP) =================
 const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onScoreChange, onFinish }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [twoPlayer, setTwoPlayer] = useState(false);
+  const [keeperChoice, setKeeperChoice] = useState<-1 | 0 | 1 | null>(null);
+  const [roleTurn, setRoleTurn] = useState<1 | 2>(1);
+  const keeperChoiceRef = useRef<-1 | 0 | 1 | null>(null);
+  keeperChoiceRef.current = keeperChoice;
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
   onScoreRef.current = onScoreChange;
@@ -33,12 +37,20 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
     const fx = new JuiceFX();
     const df = diffFactor(difficulty);
     const gLeft = 72; const gRight = VW - 72; const gTop = 170; const gBot = 328;
+    const crowd = Array.from({ length: 42 }, (_, i) => ({
+      x: 16 + (i % 21) * 24,
+      y: 120 + Math.floor(i / 21) * 18,
+      ph: Math.random() * 6,
+      col: i % 3 === 0 ? '#0EA5E9' : i % 3 === 1 ? '#E05A47' : '#E5C17B',
+    }));
 
     let ball = { x: VW / 2, y: 580, vx: 0, vy: 0, z: 0, scale: 1, flying: false };
     let keeper = { x: VW / 2, targetX: VW / 2, diveY: gBot - 52, w: 68 * (difficulty === 'pro' ? 1.18 : 1) };
     let target = { x: VW / 2, y: 240 };
     let round = 1; const maxRounds = 5;
     let p1 = 0; let p2 = 0; let turn: 1 | 2 = 1; let ended = false;
+    setRoleTurn(1);
+    setKeeperChoice(null);
     let dragStart: { x: number; y: number } | null = null;
     let dragCurr: { x: number; y: number } | null = null;
     let netRipple = 0;
@@ -51,11 +63,11 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
 
     const onPD = (e: PointerEvent) => {
       if (ended || ball.flying) return;
+      if (twoPlayer && keeperChoiceRef.current === null) return;
       soundEngine.unlock();
       const pt = toWorld(e.clientX, e.clientY);
       if (pt.y > 410) { dragStart = pt; dragCurr = pt; }
       else {
-        // Direct tap inside goal also shoots smoothly!
         launch(pt.x, Math.max(gTop + 12, Math.min(gBot - 10, pt.y)));
       }
     };
@@ -77,10 +89,14 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
       const flight = 0.52;
       ball.vx = (tx - ball.x) / flight;
       ball.vy = (ty - ball.y) / flight;
-      // Smart goalkeeper dive
-      const readChance = difficulty === 'pro' ? 0.62 : difficulty === 'hard' ? 0.44 : 0.28;
-      if (Math.random() < readChance) keeper.targetX = tx + (Math.random() - 0.5) * 40;
-      else keeper.targetX = gLeft + 44 + Math.random() * (gRight - gLeft - 88);
+      if (twoPlayer && keeperChoiceRef.current !== null) {
+        const dir = keeperChoiceRef.current;
+        keeper.targetX = dir === -1 ? gLeft + 62 : dir === 1 ? gRight - 62 : VW / 2;
+      } else {
+        const readChance = difficulty === 'pro' ? 0.62 : difficulty === 'hard' ? 0.44 : 0.28;
+        if (Math.random() < readChance) keeper.targetX = tx + (Math.random() - 0.5) * 40;
+        else keeper.targetX = gLeft + 44 + Math.random() * (gRight - gLeft - 88);
+      }
       soundEngine.kickThud(0.95);
     };
 
@@ -96,64 +112,73 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
       if (ball.flying) {
         ball.x += ball.vx * dt; ball.y += ball.vy * dt;
         ball.scale = Math.max(0.46, 1 - (580 - ball.y) / 640);
-        const kSpd = 260 * df.ai;
+        const kSpd = twoPlayer ? 360 : 260 * df.ai;
         keeper.x += Math.max(-kSpd * dt, Math.min(kSpd * dt, keeper.targetX - keeper.x));
 
         if (ball.y <= target.y) {
           ball.flying = false;
           const inGoal = ball.x > gLeft + 8 && ball.x < gRight - 8 && ball.y > gTop + 6 && ball.y < gBot + 8;
-          const saved = inGoal && Math.abs(ball.x - keeper.x) < keeper.w * 0.52 && Math.abs(ball.y - keeper.diveY) < 62;
+          const saved = inGoal && Math.abs(ball.x - keeper.x) < keeper.w * 0.58 && Math.abs(ball.y - keeper.diveY) < 66;
           if (inGoal && !saved) {
             soundEngine.netSwish(); soundEngine.levelUp();
             netRipple = 1; fx.kickShake(7);
-            fx.burst(ball.x, ball.y, '#E5C17B', 22, 240, 120);
-            fx.text(VW / 2, 130, 'هـــدف! ⚽', '#34D399', 36);
+            fx.burst(ball.x, ball.y, '#E5C17B', 24, 250, 120);
+            fx.text(VW / 2, 125, 'هـــدف! ⚽', '#34D399', 36);
             if (turn === 1) p1++; else p2++;
           } else {
             soundEngine.explosion(0.45);
             fx.burst(ball.x, ball.y, '#E05A47', 12, 170, 90);
-            fx.text(VW / 2, 130, saved ? 'تصدّى لها الحارس!' : 'خارج المرمى!', '#E05A47', 26);
+            fx.text(VW / 2, 125, saved ? 'تصدّى لها الحارس!' : 'خارج المرمى!', '#E05A47', 26);
           }
           if (!twoPlayer) onScoreRef.current(p1); else onScoreRef.current(Math.max(p1, p2));
 
-          // Advance turn/round
           ball = { x: VW / 2, y: 580, vx: 0, vy: 0, z: 0, scale: 1, flying: false };
           keeper.x = VW / 2; keeper.targetX = VW / 2;
+          setKeeperChoice(null);
           if (twoPlayer) {
             if (turn === 1) turn = 2;
             else { turn = 1; round++; }
+            setRoleTurn(turn);
           } else {
             round++;
           }
           if (round > maxRounds && !ended) {
             ended = true;
             if (twoPlayer) {
-              onFinishRef.current({ won: p1 !== p2, score: Math.max(p1, p2), subtitle: p1 === p2 ? `تعادل ${p1}-${p2}` : `فاز اللاعب ${p1 > p2 ? 1 : 2} (${p1}-${p2})` });
+              onFinishRef.current({ won: p1 !== p2, score: Math.max(p1, p2), subtitle: p1 === p2 ? `تعادل ${p1}-${p2}` : `فاز اللاعب ${p1 > p2 ? 1 : 2} (${p1}-${p2}) 🏆` });
             } else {
               onFinishRef.current({ won: p1 >= 3, score: p1, subtitle: `سجّلت ${p1} من ${maxRounds} ركلات` });
             }
           }
         }
       } else {
-        keeper.x = VW / 2 + Math.sin(now * 0.0028 * df.ai) * 62;
+        keeper.x = VW / 2 + Math.sin(now * 0.0028 * df.ai) * (twoPlayer ? 18 : 62);
       }
 
       fx.step(dt);
       const sh = fx.shakeOffset();
       drawArenaFrame(ctx, vp, VW, VH, sh.x, sh.y);
 
-      // Night stadium sky gradient
       const sky = ctx.createLinearGradient(0, 0, 0, gBot);
       sky.addColorStop(0, '#07111A'); sky.addColorStop(1, '#122638');
       ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, gBot);
-      // Stadium spotlights
+      // Crowd silhouettes & camera flashes
+      for (const c of crowd) {
+        ctx.fillStyle = c.col;
+        ctx.globalAlpha = 0.25 + 0.15 * Math.sin(now * 0.005 + c.ph);
+        ctx.beginPath(); ctx.arc(c.x, c.y, 6, 0, Math.PI * 2); ctx.fill();
+        if (Math.sin(now * 0.009 + c.ph * 2) > 0.96) {
+          ctx.fillStyle = '#FFFDF0'; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.arc(c.x, c.y - 3, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
       for (const sx of [95, VW - 95]) {
         const lg = ctx.createRadialGradient(sx, 58, 4, sx, 58, 120);
         lg.addColorStop(0, 'rgba(255,245,215,0.45)'); lg.addColorStop(1, 'rgba(255,245,215,0)');
         ctx.fillStyle = lg; ctx.fillRect(0, 0, VW, 220);
       }
 
-      // Grass pitch perspective
       ctx.fillStyle = getSurfacePattern(ctx, 'grass') ?? '#1E5F34';
       ctx.fillRect(0, gBot, VW, VH - gBot);
       ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
@@ -162,7 +187,6 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath(); ctx.arc(VW / 2, 580, 5, 0, Math.PI * 2); ctx.fill();
 
-      // Goal Netting with ripple
       ctx.fillStyle = 'rgba(255,255,255,0.06)';
       ctx.fillRect(gLeft, gTop, gRight - gLeft, gBot - gTop);
       ctx.strokeStyle = 'rgba(240,245,250,0.34)'; ctx.lineWidth = 1.2;
@@ -174,23 +198,19 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
         const bend = netRipple * Math.sin((y / VH) * Math.PI * 10) * 6;
         ctx.beginPath(); ctx.moveTo(gLeft, y + bend); ctx.lineTo(gRight, y - bend); ctx.stroke();
       }
-      // White goal posts
       ctx.strokeStyle = '#F8F9FA'; ctx.lineWidth = 10; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(gLeft, gBot); ctx.lineTo(gLeft, gTop); ctx.lineTo(gRight, gTop); ctx.lineTo(gRight, gBot); ctx.stroke();
 
-      // Goalkeeper silhouette
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.beginPath(); ctx.ellipse(keeper.x, gBot + 2, 30, 8, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#F59E0B';
       ctx.beginPath(); ctx.roundRect(keeper.x - 16, keeper.diveY - 34, 32, 48, 8); ctx.fill();
       ctx.fillStyle = '#FDE68A';
       ctx.beginPath(); ctx.arc(keeper.x, keeper.diveY - 46, 12, 0, Math.PI * 2); ctx.fill();
-      // Gloves
       ctx.fillStyle = '#F4EFE6';
       ctx.beginPath(); ctx.arc(keeper.x - keeper.w * 0.44, keeper.diveY - 12, 10, 0, Math.PI * 2);
       ctx.arc(keeper.x + keeper.w * 0.44, keeper.diveY - 12, 10, 0, Math.PI * 2); ctx.fill();
 
-      // Aim guide while dragging
       if (dragStart && dragCurr && !ball.flying) {
         const dx = dragCurr.x - dragStart.x; const dy = dragCurr.y - dragStart.y;
         const tx = Math.max(gLeft - 24, Math.min(gRight + 24, VW / 2 + dx * 1.9));
@@ -200,16 +220,14 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
         ctx.beginPath(); ctx.arc(tx, ty, 12, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // Realistic soccer ball
       const br = 24 * ball.scale;
       drawGlossySphere(ctx, ball.x, ball.y, br, '#F8F9FA');
       ctx.fillStyle = '#111827';
       ctx.beginPath(); ctx.arc(ball.x, ball.y, br * 0.34, 0, Math.PI * 2); ctx.fill();
 
-      // Top HUD
       ctx.font = '800 15px "Cairo", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#E5C17B';
-      if (twoPlayer) ctx.fillText(`ركلة ${Math.min(round, maxRounds)}/${maxRounds} · دور لاعب ${turn} · (${p1} - ${p2})`, VW / 2, 102);
-      else ctx.fillText(`الركلة ${Math.min(round, maxRounds)} / ${maxRounds}  ·  الأهداف: ${p1}`, VW / 2, 102);
+      if (twoPlayer) ctx.fillText(`ركلة ${Math.min(round, maxRounds)}/${maxRounds} · يسدّد لاعب ${turn} · (${p1} - ${p2})`, VW / 2, 86);
+      else ctx.fillText(`الركلة ${Math.min(round, maxRounds)} / ${maxRounds}  ·  الأهداف: ${p1}`, VW / 2, 86);
 
       fx.render(ctx); ctx.restore();
       rafId = requestAnimationFrame(loop);
@@ -232,6 +250,30 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
           <button type="button" onClick={() => setTwoPlayer(true)} className={`rounded-lg px-3 py-1 text-[11px] font-bold ${twoPlayer ? 'bg-[#E5C17B] text-[#0B161E]' : 'text-[#F4EFE6]/70'}`}>لاعبان (2P)</button>
         </div>
       </div>
+      {twoPlayer && keeperChoice === null && (
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-[#F59E0B]/30 bg-[#1B160C] px-3 py-2">
+          <span className="text-[11px] font-extrabold text-[#FEF08A]">
+            دور الحارس (لاعب {roleTurn === 1 ? 2 : 1}) — اختر اتجاه القفز سراً:
+          </span>
+          <div className="flex gap-1.5">
+            {([[-1, 'يسار'], [0, 'وسط'], [1, 'يمين']] as const).map(([val, lbl]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setKeeperChoice(val)}
+                className="rounded-lg bg-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#0B161E] active:scale-95"
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {twoPlayer && keeperChoice !== null && (
+        <div className="shrink-0 border-b border-[#34D399]/30 bg-[#0A2218] py-1.5 text-center text-[11px] font-extrabold text-[#6EE7B7]">
+          استعد الحارس! الآن دور لاعب {roleTurn} للتسديد — اسحب الكرة أو اضغط الزاوية!
+        </div>
+      )}
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
         <canvas ref={canvasRef} className="block h-full w-full" />
       </div>

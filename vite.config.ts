@@ -15,9 +15,9 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'مئة 100 — لعبة الأرقام والكرات',
-          short_name: 'مئة 100',
-          description: 'تطبيق يضم 50 لعبة واقعية ومختلفة بدون تكرار يعمل بالكامل بدون إنترنت بمحرك فيزياء وصوت عالي الدقة.',
+          name: 'أرينا 58 — 58 لعبة واقعية',
+          short_name: 'أرينا 58',
+          description: 'أرينا 58 — 58 لعبة واقعية وممتعة تعمل بالكامل بدون إنترنت بمحرك فيزياء وجودة صورة فائقة.',
           lang: 'ar',
           dir: 'rtl',
           theme_color: '#0E1B24',

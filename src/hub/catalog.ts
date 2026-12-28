@@ -7,7 +7,7 @@ export const DIFFICULTY_META: Record<Difficulty, { label: string; badge: string;
 };
 
 export const CATEGORIES: CategoryMeta[] = [
-  { id: 'all', label: 'الكل (50)', accent: '#E5C17B' },
+  { id: 'all', label: 'الكل (58)', accent: '#E5C17B' },
   { id: 'sports', label: 'رياضة وواقعية', accent: '#10B981' },
   { id: 'multiplayer', label: 'جماعية (2–4)', accent: '#F472B6' },
   { id: 'action', label: 'أكشن وفيزياء', accent: '#E05A47' },
@@ -326,21 +326,71 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اضغط لإيقاف التصويب وإطلاق السهم', scoreLabel: 'المتبقي', lowerIsBetter: true, players: '1-2', isNew: true, isRealistic: true,
   },
   {
-    id: 48, title: 'حلبة الدبابات (2 لاعب)', subtitle: 'دبابات معدنية وقذائف مرتدة داخل متاهة جدران حجرية',
-    goal: 'دمّر دبابة خصمك باستخدام القذائف المرتدة عن الجدران أول من يحقق 5 نقاط',
+    id: 48, title: 'حلبة الدبابات (2 لاعب)', subtitle: 'دبابات واقعية بآثار جنازير وصناديق ودروع وإطلاق سريع وليزر تصويب',
+    goal: 'دمّر دبابة خصمك باستخدام القذائف المرتدة والقدرات الخاصة أول من يحقق 5 نقاط',
     category: 'action', engine: 'tankDuel', accent: '#F59E0B', symbol: '⚔',
-    hint: 'أسهم+مسافة أو تحكم لمسي · يدعم لاعبين', scoreLabel: 'الانتصارات', players: '1-2', isNew: true, isRealistic: true,
+    hint: 'أزرار لمس للاعبين أو أسهم+مسافة وWASD', scoreLabel: 'الانتصارات', players: '1-2', isNew: true, isRealistic: true,
   },
   {
-    id: 49, title: 'تصادم السومو (2–4)', subtitle: 'حلبة دائرية تتقلص وفيزياء دفع ثقيلة لـ 2 إلى 4 لاعبين',
-    goal: 'اضغط لتوجيه الشحنة وادفع الخصوم خارج الحلقة الذهبية لتكون آخر صامد',
+    id: 49, title: 'تصادم السومو (2–4)', subtitle: 'حلبة بركانية متقلصة وجولات بطولة ضد 3 بوت أو 2–4 لاعبين',
+    goal: 'اضغط للاندفاع نحو الخصم ودفعه خارج الحلبة البركانية حتى 3 انتصارات',
     category: 'action', engine: 'sumoArena', accent: '#F472B6', symbol: '◉',
-    hint: 'انقر زر منطقتك لتوجيه الاندفاع نحو الأقرب', scoreLabel: 'الانتصارات', players: '2-4', isNew: true, isRealistic: true,
+    hint: 'اختر ضد 3 بوت أو 2–4 لاعبين واضغط زاويتك', scoreLabel: 'الانتصارات', players: '2-4', isNew: true, isRealistic: true,
   },
   {
-    id: 50, title: 'مواجهة ردة الفعل (2–4)', subtitle: 'شاشة واحدة موزعة حول الحواف لـ 2 إلى 4 لاعبين معاً',
-    goal: 'كن أول من يضغط منطقته عند الإشارة الخضراء أو تطابق اللون لحصد 5 جولات',
+    id: 50, title: 'مواجهة ردة الفعل (2–4)', subtitle: 'تدوير للطاولة و3 تحديات (إشارة · ألوان · حساب) وعداد مللي ثانية',
+    goal: 'كن أول من يضغط منطقته عند الإشارة أو التطابق الصحيح لحصد 5 جولات',
     category: 'classic', engine: 'partyReflex', accent: '#38BDF8', symbol: '⚡',
-    hint: 'لا تضغط مبكراً وإلا تخسر نقطة!', scoreLabel: 'الجولات', players: '2-4', isNew: true, isRealistic: true,
+    hint: 'فعّل «تدوير للطاولة» للعب وجهاً لوجه', scoreLabel: 'الجولات', players: '2-4', isRealistic: true,
+  },
+
+  // ================= 8 BRAND-NEW HIGH-GRAPHICS FEATURED GAMES (51–58) =================
+  {
+    id: 51, title: 'سباق القضبان السريع', subtitle: 'جري ثلاثي المسارات بمنظور 3D وسط القطارات والعملات',
+    goal: 'تفادَ القطارات والحواجز بالقفز أو الانخفاض واجمع العملات والمغناطيس لأبعد مسافة',
+    category: 'action', engine: 'railDash', accent: '#F472B6', symbol: '🚄',
+    hint: 'اسحب يمين/يسار/فوق/تحت أو استخدم الأسهم', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 52, title: 'عالم المكعبات', subtitle: 'عالم حر للتعدين وبناء القلاع مع دورة ليل ونهار وألماس',
+    goal: 'كسّر الصخور لاكتشاف الألماس والذهب أو بدّل لوضع البناء لتصميم عالمك الخاص',
+    category: 'action', engine: 'blockWorld', accent: '#10B981', symbol: '⛏',
+    hint: 'انقر للتكسير أو البناء · الأسهم للحركة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 53, title: 'حلبة المصارعة', subtitle: 'حلبة مضاءة وحبال متحركة ومواجهة حامية ضد الجهاز أو صديق',
+    goal: 'وجّه اللكمات والضربات الساحقة واصدّ هجمات خصمك لتحقيق الضربة القاضية KO',
+    category: 'sports', engine: 'ringWrestling', accent: '#E05A47', symbol: '🥊',
+    hint: 'أزرار اللمس أو A/D/F/G/S للكم والصد', scoreLabel: 'الضرر', players: '1-2', isNew: true, isRealistic: true,
+  },
+  {
+    id: 54, title: 'مباراة كرة القدم', subtitle: 'ملعب عشبي مخطط تحت الأضواء الكاشفة مع حارسين ومهاجمين',
+    goal: 'راوغ خصمك وسجّل 5 أهداف داخل الشباك ضد الجهاز أو صديقك على نفس الشاشة',
+    category: 'sports', engine: 'soccerMatch', accent: '#34D399', symbol: '🥅',
+    hint: 'اسحب لتحريك اللاعب أو استخدم WASD/الأسهم', scoreLabel: 'الأهداف', players: '1-2', isNew: true, isRealistic: true,
+  },
+  {
+    id: 55, title: 'جبهة المعركة', subtitle: 'خندق دفاعي ودبابات ومدفع رشاش مع قصفة جوية متجددة',
+    goal: 'دافع عن قاعدتك ضد موجات الجنود والعربات المدرعة واستخدم القصفة الجوية عند الشحن',
+    category: 'action', engine: 'frontlineWar', accent: '#F59E0B', symbol: '🎖',
+    hint: 'اضغط واسحب للتصويب وإطلاق النار', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 56, title: 'الحية والدرج الملكية', subtitle: 'لوح خشبي فاخر مع سلالم وأفاعي منحنية لـ 1 حتى 4 لاعبين',
+    goal: 'ارمِ النرد واصعد السلالم وتجنب لدغات الأفاعي لتصل إلى المربع 100 أولاً',
+    category: 'classic', engine: 'snakesLadders', accent: '#10B981', symbol: '🐍',
+    hint: 'اضغط على النرد للرمي · 1 ضد جهاز أو 2–4', scoreLabel: 'أعلى خانة', players: '2-4', isNew: true, isRealistic: true,
+  },
+  {
+    id: 57, title: 'لودو العائلة', subtitle: 'لوحة لودو الكلاسيكية بـ4 ألوان ونجوم أمان لـ 1 حتى 4 لاعبين',
+    goal: 'أخرج قطعك الـ4 برقم 6 ووصلها للمثلث الذهبي قبل خصومك',
+    category: 'classic', engine: 'familyLudo', accent: '#38BDF8', symbol: '🎲',
+    hint: 'ارمِ النرد ثم اضغط القطعة المضيئة للتحريك', scoreLabel: 'الواصلون', players: '2-4', isNew: true, isRealistic: true,
+  },
+  {
+    id: 58, title: 'لو خيروك', subtitle: 'أسئلة ممتعة ومواقف طريفة وخارقة للعب الفردي أو الجماعي',
+    goal: 'اختر الخيار الأقرب لك وشاهد نسب التصويت أو شارك التصويت مع 2–4 أصدقاء',
+    category: 'classic', engine: 'wouldYouRather', accent: '#F472B6', symbol: '؟',
+    hint: 'اضغط أحد البطاقتين للاختيار والتصويت', scoreLabel: 'الجولات', players: '2-4', isNew: true, isRealistic: true,
   },
 ];
