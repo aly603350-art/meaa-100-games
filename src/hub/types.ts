@@ -1,0 +1,102 @@
+export type Difficulty = 'normal' | 'hard' | 'pro';
+
+export type GameCategory =
+  | 'sports'
+  | 'action'
+  | 'skill'
+  | 'numbers'
+  | 'puzzle'
+  | 'classic';
+
+export type EngineId =
+  | 'balls'
+  | 'breakout'
+  | 'snake'
+  | 'catcher'
+  | 'pinball'
+  | 'plinko'
+  | 'gravityFlip'
+  | 'orbitDash'
+  | 'slicer'
+  | 'towerDefend'
+  | 'flappy'
+  | 'pong'
+  | 'laneRace'
+  | 'runner'
+  | 'invaders'
+  | 'ringLock'
+  | 'stacker'
+  | 'lander'
+  | 'doodleJump'
+  | 'airHockey'
+  | 'grid100'
+  | 'knightTour'
+  | 'race100'
+  | 'merge2048'
+  | 'math'
+  | 'schulte'
+  | 'miniSudoku'
+  | 'sumTarget'
+  | 'memory'
+  | 'mines'
+  | 'lights'
+  | 'sliding'
+  | 'simon'
+  | 'stroop'
+  | 'tictactoe'
+  | 'connect4'
+  | 'rps'
+  | 'guess'
+  | 'dice'
+  | 'codeBreaker'
+  // 10 Brand-New Ultra-Realistic & Multiplayer Games (41–50)
+  | 'billiards'
+  | 'penalty'
+  | 'bowling'
+  | 'miniGolf'
+  | 'archery'
+  | 'basketball'
+  | 'darts'
+  | 'tankDuel'
+  | 'sumoArena'
+  | 'partyReflex';
+
+export interface GameDef {
+  id: number; // 1..50 (EXACTLY 50 unique games — zero duplicates!)
+  title: string;
+  subtitle: string;
+  goal: string; // Crystal-clear 1-line objective in Arabic
+  category: GameCategory;
+  engine: EngineId;
+  accent: string;
+  symbol: string;
+  hint: string;
+  scoreLabel: string;
+  players?: '1' | '1-2' | '2-4';
+  lowerIsBetter?: boolean;
+  isNew?: boolean;
+  isRealistic?: boolean;
+}
+
+export interface CategoryMeta {
+  id: GameCategory | 'all' | 'multiplayer' | 'favorites';
+  label: string;
+  accent: string;
+}
+
+export interface HubStats {
+  scores: Record<number, number>;
+  favorites: number[];
+  recent: number[];
+  muted: boolean;
+  difficulty: Difficulty;
+}
+
+export interface GameRuntimeProps {
+  game: GameDef;
+  bestScore: number;
+  resetSignal: number;
+  difficulty: Difficulty;
+  onScoreChange: (score: number) => void;
+  onFinish: (result: { won: boolean; score: number; subtitle?: string }) => void;
+}

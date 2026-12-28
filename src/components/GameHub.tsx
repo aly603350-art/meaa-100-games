@@ -1,0 +1,382 @@
+import React, { useMemo, useState } from 'react';
+import { Flame, Search, Shuffle, Star, Users, Volume2, VolumeX } from 'lucide-react';
+import catActionImg from '../assets/images/cat_action_1798444927551.jpg';
+import catClassicImg from '../assets/images/cat_classic_1798444928973.jpg';
+import catNumbersImg from '../assets/images/cat_numbers_1798444927970.jpg';
+import catPuzzleImg from '../assets/images/cat_puzzle_1798444928320.jpg';
+import catSkillImg from '../assets/images/cat_skill_1798444927506.jpg';
+import featMultiImg from '../assets/images/feat_multi_1798444944734.jpg';
+import heroImg from '../assets/images/hub_hero_1798444926543.jpg';
+import { CATEGORIES, CATEGORY_LABELS, DIFFICULTY_META, GAMES_CATALOG } from '../hub/catalog';
+import { Difficulty, GameCategory, GameDef, HubStats } from '../hub/types';
+import { PWAInstallButton } from './PWAInstallButton';
+
+interface GameHubProps {
+  stats: HubStats;
+  onSelectGame: (game: GameDef) => void;
+  onToggleFavorite: (id: number) => void;
+  onToggleMute: () => void;
+  onChangeDifficulty: (d: Difficulty) => void;
+}
+
+const CAT_BANNER: Array<{ id: GameCategory | 'multiplayer'; title: string; sub: string; img: string }> = [
+  { id: 'sports', title: 'رياضة وواقعية', sub: 'بلياردو · بولينج · جزاء · غولف', img: catSkillImg },
+  { id: 'multiplayer', title: 'جماعية (2–4)', sub: 'دبابات · سومو · هوكي · تفاعل', img: featMultiImg },
+  { id: 'action', title: 'أكشن وفيزياء', sub: 'بينبول · جواهر · قلعة · طوب', img: catActionImg },
+  { id: 'numbers', title: 'أرقام ومنطق', sub: 'لوحة 100 · سودوكو · 2048', img: catNumbersImg },
+  { id: 'puzzle', title: 'ألغاز وذاكرة', sub: 'ألغام · ذاكرة · سيمون · 15', img: catPuzzleImg },
+  { id: 'classic', title: 'كلاسيكيات', sub: 'إكس أو · 4 على التوالي · نرد', img: catClassicImg },
+];
+
+export const GameHub: React.FC<GameHubProps> = ({
+  stats,
+  onSelectGame,
+  onToggleFavorite,
+  onToggleMute,
+  onChangeDifficulty,
+}) => {
+  const [category, setCategory] = useState<GameCategory | 'all' | 'multiplayer' | 'favorites'>('all');
+  const [query, setQuery] = useState('');
+
+  const playedCount = Object.keys(stats.scores).length;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return GAMES_CATALOG.filter((g) => {
+      if (category === 'favorites' && !stats.favorites.includes(g.id)) return false;
+      if (category === 'multiplayer' && (!g.players || g.players === '1')) return false;
+      if (category !== 'all' && category !== 'favorites' && category !== 'multiplayer' && g.category !== category) return false;
+      if (!q) return true;
+      return (
+        g.title.toLowerCase().includes(q) ||
+        g.subtitle.toLowerCase().includes(q) ||
+        g.goal.toLowerCase().includes(q) ||
+        String(g.id) === q ||
+        String(g.id).includes(q)
+      );
+    });
+  }, [category, query, stats.favorites]);
+
+  const realisticNew = useMemo(
+    () => GAMES_CATALOG.filter((g) => g.isNew),
+    []
+  );
+
+  const recentGames = useMemo(
+    () =>
+      stats.recent
+        .map((id) => GAMES_CATALOG.find((g) => g.id === id))
+        .filter((g): g is GameDef => Boolean(g))
+        .slice(0, 6),
+    [stats.recent]
+  );
+
+  const pickRandom = () => {
+    const pool = filtered.length > 0 ? filtered : GAMES_CATALOG;
+    onSelectGame(pool[Math.floor(Math.random() * pool.length)]);
+  };
+
+  return (
+    <div className="felt-surface min-h-[100dvh] w-full overflow-y-auto">
+      {/* Compact Sticky Top Header */}
+      <header className="sticky top-0 z-20 border-b border-[#E5C17B]/18 bg-[#081219]/92 px-4 py-3 backdrop-blur-sm sm:px-6">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3">
+          <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
+            <span className="flex h-9 w-11 items-center justify-center rounded-xl border border-[#E5C17B]/45 bg-gradient-to-br from-[#1C3240] to-[#0D1A23] text-sm font-extrabold text-[#E5C17B] tabular-nums shadow-inner">
+              50
+            </span>
+            <h1 className="text-base font-extrabold tracking-tight text-[#F4EFE6] sm:text-lg">ألعاب واقعية بدون إنترنت</h1>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={pickRandom}
+              className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#E5C17B] px-3.5 text-xs font-extrabold text-[#0B161E] transition-transform hover:bg-[#EDD095] active:scale-95"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>لعبة عشوائية</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={stats.muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5C17B]/20 bg-[#152631] text-[#F4EFE6] hover:border-[#E5C17B]/50"
+            >
+              {stats.muted ? <VolumeX className="h-4 w-4 text-[#E05A47]" /> : <Volume2 className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1280px] px-4 pt-5 pb-16 sm:px-6">
+        {/* Luxury Photorealistic Hero Banner */}
+        <section className="relative overflow-hidden rounded-3xl border border-[#E5C17B]/25 bg-[#081117] shadow-2xl">
+          <img
+            src={heroImg}
+            alt="طاولة الألعاب الواقعية"
+            className="h-[220px] w-full object-cover object-center sm:h-[260px]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-l from-[#071016]/95 via-[#071016]/78 to-[#071016]/25" />
+          <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="max-w-xl">
+                <h2 className="text-2xl font-extrabold leading-tight text-[#F4EFE6] sm:text-4xl">
+                  50 لعبة واقعية
+                  <span className="block text-[#E5C17B]">بمحرك فيزياء متطور</span>
+                </h2>
+                <p className="mt-2 text-xs font-medium text-[#F4EFE6]/80 sm:text-sm tabular-nums">
+                  {GAMES_CATALOG.length} لعبة مختلفة بدون تكرار · لعبت {playedCount}/{GAMES_CATALOG.length} · تعمل 100% بدون إنترنت
+                </p>
+              </div>
+              <div className="shrink-0">
+                <PWAInstallButton />
+              </div>
+            </div>
+
+            {/* Global Difficulty Bar */}
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F4EFE6]/85">
+                <Flame className="h-3.5 w-3.5 text-[#E5C17B]" />
+                مستوى التحدي:
+              </span>
+              <div className="flex items-center gap-1 rounded-xl border border-[#E5C17B]/25 bg-[#081219]/85 p-1 backdrop-blur-sm">
+                {(['normal', 'hard', 'pro'] as Difficulty[]).map((d) => {
+                  const active = stats.difficulty === d;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => onChangeDifficulty(d)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                        active
+                          ? 'bg-[#E5C17B] text-[#0B161E]'
+                          : 'text-[#F4EFE6]/75 hover:text-[#F4EFE6]'
+                      }`}
+                    >
+                      {DIFFICULTY_META[d].label} ({DIFFICULTY_META[d].badge})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Photorealistic Category Showcase Strip */}
+        <section className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {CAT_BANNER.map((item) => {
+            const active = category === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCategory(active ? 'all' : item.id)}
+                className={`group relative overflow-hidden rounded-2xl border text-right transition-transform active:scale-95 ${
+                  active ? 'border-[#E5C17B] ring-2 ring-[#E5C17B]/35' : 'border-[#E5C17B]/18 hover:border-[#E5C17B]/50'
+                }`}
+              >
+                <img
+                  src={item.img}
+                  alt={item.title}
+                  className="h-24 w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#060E14]/95 via-[#060E14]/55 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-2.5">
+                  <div className="truncate text-xs font-extrabold text-[#F4EFE6]">{item.title}</div>
+                  <div className="truncate text-[10px] text-[#E5C17B]/85">{item.sub}</div>
+                </div>
+              </button>
+            );
+          })}
+        </section>
+
+        {/* Featured 10 Brand-New Realistic Games Shelf */}
+        {category === 'all' && !query && (
+          <section className="mt-7">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-[#E5C17B]">الأكثر واقعية وجديد التحديث (41–50)</h3>
+              <span className="text-[11px] text-[#F4EFE6]/55">فيزياء ثلاثية الأبعاد + جماعية 2–4</span>
+            </div>
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {realisticNew.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => onSelectGame(g)}
+                  className="flex min-w-[215px] shrink-0 items-center gap-3 rounded-2xl border border-[#E5C17B]/30 bg-gradient-to-br from-[#142A38] to-[#0D1A23] p-3 text-right transition-transform hover:-translate-y-0.5 hover:border-[#E5C17B]/65"
+                >
+                  <span
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl font-extrabold text-[#0B161E] shadow-md"
+                    style={{ background: `radial-gradient(circle at 30% 25%, #FFFFFF, ${g.accent} 45%, ${g.accent})` }}
+                  >
+                    {g.symbol}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-extrabold text-[#F4EFE6]">{g.title}</div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[#34D399]">
+                      <span>جديدة</span>
+                      {g.players && g.players !== '1' && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-0.5 text-[#E5C17B]">
+                            <Users className="h-2.5 w-2.5" />
+                            {g.players}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Recently Played Shelf */}
+        {recentGames.length > 0 && category === 'all' && !query && (
+          <section className="mt-5">
+            <h3 className="mb-2 text-xs font-bold text-[#F4EFE6]/75">لعبتها مؤخراً</h3>
+            <div className="flex gap-2.5 overflow-x-auto pb-2">
+              {recentGames.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => onSelectGame(g)}
+                  className="flex min-w-[168px] shrink-0 items-center gap-2.5 rounded-xl border border-[#E5C17B]/18 bg-[#122430] px-3 py-2 text-right transition-colors hover:border-[#E5C17B]/50 hover:bg-[#19303E]"
+                >
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold text-[#0B161E]"
+                    style={{ backgroundColor: g.accent }}
+                  >
+                    {g.symbol}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-bold text-[#F4EFE6]">{g.title}</div>
+                    <div className="text-[10px] text-[#F4EFE6]/55 tabular-nums">#{String(g.id).padStart(2, '0')}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Search + Filter Row */}
+        <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="relative w-full md:max-w-sm">
+            <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#F4EFE6]/45" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث باسم اللعبة أو رقمها (1–50)..."
+              className="h-11 w-full rounded-xl border border-[#E5C17B]/20 bg-[#0D1A23] pr-10 pl-4 text-sm text-[#F4EFE6] placeholder:text-[#F4EFE6]/40 focus:border-[#E5C17B]/60 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="تصنيفات الألعاب">
+            {CATEGORIES.map((cat) => {
+              const active = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategory(cat.id)}
+                  className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-colors ${
+                    active
+                      ? 'bg-[#E5C17B] text-[#0B161E]'
+                      : 'border border-[#E5C17B]/15 bg-[#12222D] text-[#F4EFE6]/75 hover:border-[#E5C17B]/35 hover:text-[#F4EFE6]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* All 50 Unique Games Grid */}
+        {filtered.length === 0 ? (
+          <div className="mt-16 text-center text-sm text-[#F4EFE6]/55">
+            {category === 'favorites'
+              ? 'لم تُضف أي لعبة إلى المفضلة بعد. اضغط على النجمة بجانب أي لعبة.'
+              : 'لا توجد نتائج مطابقة للبحث.'}
+          </div>
+        ) : (
+          <section className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((game) => {
+              const isFav = stats.favorites.includes(game.id);
+              const best = stats.scores[game.id];
+              return (
+                <div
+                  key={game.id}
+                  className="group relative flex flex-col justify-between rounded-2xl border border-[#E5C17B]/16 bg-[#10202A] p-4 transition-transform duration-150 hover:-translate-y-0.5 hover:border-[#E5C17B]/50 hover:bg-[#142936]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelectGame(game)}
+                    className="flex w-full items-start gap-3 text-right focus-visible:outline-none"
+                  >
+                    <div
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-[#0B161E] shadow-md"
+                      style={{ background: `radial-gradient(circle at 30% 25%, #FFFFFF, ${game.accent} 48%, ${game.accent})` }}
+                    >
+                      {game.symbol}
+                    </div>
+                    <div className="min-w-0 flex-1 pl-7">
+                      <div className="truncate text-sm font-extrabold text-[#F4EFE6] group-hover:text-[#FFF4DC]">
+                        {game.title}
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#F4EFE6]/65">
+                        {game.subtitle}
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Favorite Star */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleFavorite(game.id);
+                    }}
+                    aria-label={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                    className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-[#F4EFE6]/45 transition-colors hover:bg-white/5 hover:text-[#E5C17B]"
+                  >
+                    <Star className={`h-4 w-4 ${isFav ? 'fill-[#E5C17B] text-[#E5C17B]' : ''}`} />
+                  </button>
+
+                  {/* Unboxed clean metadata row */}
+                  <div className="mt-3.5 flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-[11px] font-medium text-[#F4EFE6]/60 tabular-nums">
+                    <span>
+                      #{String(game.id).padStart(2, '0')}
+                      <span className="mx-1" aria-hidden="true">·</span>
+                      {CATEGORY_LABELS[game.category]}
+                      {game.players && game.players !== '1' && (
+                        <>
+                          <span className="mx-1" aria-hidden="true">·</span>
+                          <span className="font-bold text-[#38BDF8]">{game.players} لاعب</span>
+                        </>
+                      )}
+                      {game.isNew && (
+                        <>
+                          <span className="mx-1" aria-hidden="true">·</span>
+                          <span className="font-bold text-[#34D399]">جديدة</span>
+                        </>
+                      )}
+                    </span>
+                    <span className={best !== undefined ? 'font-bold text-[#E5C17B]' : ''}>
+                      {best !== undefined ? `${game.scoreLabel}: ${best}` : 'ابدأ'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+};

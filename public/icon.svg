@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#1A3242"/>
+      <stop offset="100%" stop-color="#0B161E"/>
+    </radialGradient>
+    <radialGradient id="orb" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFF7E2"/>
+      <stop offset="55%" stop-color="#E5C17B"/>
+      <stop offset="100%" stop-color="#9A6F2B"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="186" fill="none" stroke="#E5C17B" stroke-width="6" stroke-opacity="0.35"/>
+  <circle cx="256" cy="256" r="158" fill="none" stroke="#E5C17B" stroke-width="2" stroke-opacity="0.18"/>
+  <circle cx="148" cy="148" r="22" fill="url(#orb)"/>
+  <circle cx="364" cy="158" r="14" fill="#22C55E"/>
+  <circle cx="372" cy="348" r="18" fill="#E05A47"/>
+  <circle cx="146" cy="352" r="12" fill="#38BDF8"/>
+  <text x="256" y="302" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="148" font-weight="800" fill="#F4EFE6" letter-spacing="-4">100</text>
+</svg>

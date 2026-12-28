@@ -1,0 +1,142 @@
+import { useCallback, useEffect, useState } from 'react';
+import { GameHost } from './components/GameHost';
+import { GameHub } from './components/GameHub';
+import { soundEngine } from './game/sound';
+import { GAMES_CATALOG } from './hub/catalog';
+import { loadHubStats, saveHubStats } from './hub/storage';
+import { Difficulty, GameDef, HubStats } from './hub/types';
+
+export default function App() {
+  const [stats, setStats] = useState<HubStats>(() => {
+    const loaded = loadHubStats();
+    soundEngine.setMuted(loaded.muted);
+    return loaded;
+  });
+  const [activeGameId, setActiveGameId] = useState<number | null>(null);
+
+  const persist = useCallback((updater: (prev: HubStats) => HubStats) => {
+    setStats((prev) => {
+      const next = updater(prev);
+      saveHubStats(next);
+      return next;
+    });
+  }, []);
+
+  const activeGame = activeGameId !== null
+    ? GAMES_CATALOG.find((g) => g.id === activeGameId) ?? null
+    : null;
+
+  const handleSelectGame = useCallback(
+    (game: GameDef) => {
+      soundEngine.unlock();
+      soundEngine.tick(true);
+      setActiveGameId(game.id);
+      persist((prev) => ({
+        ...prev,
+        recent: [game.id, ...prev.recent.filter((id) => id !== game.id)].slice(0, 12),
+      }));
+    },
+    [persist]
+  );
+
+  const handleToggleFavorite = useCallback(
+    (id: number) => {
+      soundEngine.unlock();
+      soundEngine.tick(true);
+      persist((prev) => {
+        const exists = prev.favorites.includes(id);
+        return {
+          ...prev,
+          favorites: exists
+            ? prev.favorites.filter((x) => x !== id)
+            : [...prev.favorites, id],
+        };
+      });
+    },
+    [persist]
+  );
+
+  const handleToggleMute = useCallback(() => {
+    soundEngine.unlock();
+    const nextMuted = !stats.muted;
+    soundEngine.setMuted(nextMuted);
+    if (!nextMuted) soundEngine.tick(true);
+    persist((prev) => ({ ...prev, muted: nextMuted }));
+  }, [stats.muted, persist]);
+
+  const handleChangeDifficulty = useCallback(
+    (difficulty: Difficulty) => {
+      soundEngine.unlock();
+      soundEngine.tick(true);
+      persist((prev) => ({ ...prev, difficulty }));
+    },
+    [persist]
+  );
+
+  const handleRecordScore = useCallback(
+    (game: GameDef, score: number) => {
+      if (score <= 0 && !game.lowerIsBetter) return;
+      persist((prev) => {
+        const current = prev.scores[game.id];
+        const better =
+          current === undefined
+            ? true
+            : game.lowerIsBetter
+            ? score < current
+            : score > current;
+        if (!better) return prev;
+        return {
+          ...prev,
+          scores: { ...prev.scores, [game.id]: score },
+        };
+      });
+    },
+    [persist]
+  );
+
+  const handleNextGame = useCallback(() => {
+    if (!activeGame) return;
+    const nextId = activeGame.id >= GAMES_CATALOG.length ? 1 : activeGame.id + 1;
+    const next = GAMES_CATALOG.find((g) => g.id === nextId);
+    if (next) handleSelectGame(next);
+  }, [activeGame, handleSelectGame]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && activeGameId !== null) {
+        setActiveGameId(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeGameId]);
+
+  if (activeGame) {
+    return (
+      <GameHost
+        key={activeGame.id}
+        game={activeGame}
+        bestScore={stats.scores[activeGame.id] ?? 0}
+        isFavorite={stats.favorites.includes(activeGame.id)}
+        muted={stats.muted}
+        difficulty={stats.difficulty}
+        onChangeDifficulty={handleChangeDifficulty}
+        onToggleFavorite={() => handleToggleFavorite(activeGame.id)}
+        onToggleMute={handleToggleMute}
+        onBack={() => setActiveGameId(null)}
+        onNext={handleNextGame}
+        onRecordScore={handleRecordScore}
+      />
+    );
+  }
+
+  return (
+    <GameHub
+      stats={stats}
+      onSelectGame={handleSelectGame}
+      onToggleFavorite={handleToggleFavorite}
+      onToggleMute={handleToggleMute}
+      onChangeDifficulty={handleChangeDifficulty}
+    />
+  );
+}
