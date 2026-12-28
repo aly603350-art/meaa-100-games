@@ -14,6 +14,10 @@ import { ExtremeActionGames } from '../games/featured/ExtremeActionGames';
 import { ActionFeaturedGames } from '../games/featured/ActionFeaturedGames';
 import { PartyBoardGames } from '../games/featured/PartyBoardGames';
 import { SportsCombatGames } from '../games/featured/SportsCombatGames';
+import { UltraAdventureGames } from '../games/ultra/UltraAdventureGames';
+import { UltraCombatGames } from '../games/ultra/UltraCombatGames';
+import { UltraRacingGames } from '../games/ultra/UltraRacingGames';
+import { UltraSportsPartyGames } from '../games/ultra/UltraSportsPartyGames';
 import { MultiplayerArenaGames } from '../games/realistic/MultiplayerArenaGames';
 import { SportsFieldGames } from '../games/realistic/SportsFieldGames';
 import { SportsTableGames } from '../games/realistic/SportsTableGames';
@@ -106,6 +110,35 @@ export const GameHost: React.FC<GameHostProps> = ({
     const props = { game, bestScore, resetSignal, difficulty, onScoreChange: handleScore, onFinish: handleFinish };
 
     switch (game.engine) {
+      case 'motoHighway':
+      case 'rallyDunes':
+      case 'f1Apex':
+      case 'policeChase':
+      case 'monsterCrush':
+      case 'snowSki':
+        return <UltraRacingGames {...props} />;
+      case 'sniperElite':
+      case 'mechArena':
+      case 'ninjaBlade':
+      case 'pirateCannons':
+      case 'wildWestDuel':
+      case 'gladiatorArena':
+      case 'tankBattalion':
+        return <UltraCombatGames {...props} />;
+      case 'alienInvasion':
+      case 'spaceAsteroid':
+      case 'sharkHunt':
+      case 'dragonFlight':
+      case 'parkourRun':
+      case 'parachuteDrop':
+        return <UltraAdventureGames {...props} />;
+      case 'volleyballMatch':
+      case 'tennisMaster':
+      case 'hockeyShootout':
+      case 'karateTournament':
+      case 'skyDunk':
+      case 'brawlArena':
+        return <UltraSportsPartyGames {...props} />;
       case 'driftRacer':
       case 'helicopterStrike':
       case 'jetFighter':

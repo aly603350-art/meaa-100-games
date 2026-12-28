@@ -24,13 +24,13 @@ interface GameHubProps {
   onChangeDifficulty: (d: Difficulty) => void;
 }
 
-const CAT_BANNER: Array<{ id: GameCategory | 'multiplayer'; title: string; sub: string; img: string }> = [
-  { id: 'action', title: 'أكشن وقتال', sub: 'دريفت · مروحية · مقاتلات · زومبي', img: catActionImg },
-  { id: 'sports', title: 'رياضة وواقعية', sub: 'ملاكمة · زوارق · قدم · بلياردو', img: catSkillImg },
-  { id: 'multiplayer', title: 'جماعية (2–4)', sub: 'دبابات · سومو · هوكي · لودو', img: featMultiImg },
-  { id: 'puzzle', title: 'ألغاز وذاكرة', sub: 'ألغام · ذاكرة · سيمون · 15', img: catPuzzleImg },
-  { id: 'numbers', title: 'ذكاء وتحدي', sub: 'لوحة 100 · جولة الفارس · 2048', img: catNumbersImg },
-  { id: 'classic', title: 'كلاسيكيات', sub: 'إكس أو · 4 على التوالي · نرد', img: catClassicImg },
+const CAT_BANNER: Array<{ id: GameCategory | 'multiplayer' | 'favorites'; title: string; sub: string; img: string }> = [
+  { id: 'action', title: 'أكشن وقتال', sub: 'قناص · آليين · نينجا · فضائيين', img: catActionImg },
+  { id: 'sports', title: 'رياضة وواقعية', sub: 'ملاكمة · طائرة · تنس · كاراتيه', img: catSkillImg },
+  { id: 'multiplayer', title: 'جماعية (2–4)', sub: 'حلبة الأبطال · دبابات · سومو · لودو', img: featMultiImg },
+  { id: 'skill', title: 'مهارة وسرعة', sub: 'باركور · مظلي · هوكي · سباق', img: catPuzzleImg },
+  { id: 'classic', title: 'لوح وكلاسيكيات', sub: 'لودو · حية ودرج · لو خيروك', img: catClassicImg },
+  { id: 'favorites', title: 'المفضلة', sub: 'ألعابك المميزة بسرعة', img: catNumbersImg },
 ];
 
 export const GameHub: React.FC<GameHubProps> = ({
@@ -228,11 +228,11 @@ export const GameHub: React.FC<GameHubProps> = ({
         {category === 'all' && !query && (
           <section className="mt-7">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-[#E5C17B]">أقوى ألعاب الأكشن الجديدة (سرعة 60fps)</h3>
-              <span className="text-[11px] text-[#F4EFE6]/55">دريفت · مروحية · مقاتلات · زومبي · زوارق · ملاكمة</span>
+              <h3 className="text-sm font-extrabold text-[#E5C17B]">أحدث ألعاب الأكشن والإثارة (60fps)</h3>
+              <span className="text-[11px] text-[#F4EFE6]/55">موتو · رالي · فورمولا · قناص · نينجا · تنين · كاراتيه</span>
             </div>
             <div className="mb-3 flex gap-2.5 overflow-x-auto pb-1.5">
-              {GAMES_CATALOG.filter((g) => [23, 24, 26, 27, 28, 38].includes(g.id)).map((g) => (
+              {GAMES_CATALOG.filter((g) => [2, 3, 4, 6, 9, 14, 16, 21, 22, 27, 30, 31, 32, 36, 45, 50].includes(g.id)).map((g) => (
                 <button
                   key={g.id}
                   type="button"

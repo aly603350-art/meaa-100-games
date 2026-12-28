@@ -75,7 +75,33 @@ export type EngineId =
   | 'jetFighter'
   | 'zombieSiege'
   | 'speedBoat'
-  | 'boxingChampion';
+  | 'boxingChampion'
+  // 25 Brand-New High-Graphics Ultra Action/Racing/Combat/Adventure/Sports Games
+  | 'motoHighway'
+  | 'rallyDunes'
+  | 'f1Apex'
+  | 'policeChase'
+  | 'monsterCrush'
+  | 'snowSki'
+  | 'sniperElite'
+  | 'mechArena'
+  | 'ninjaBlade'
+  | 'pirateCannons'
+  | 'wildWestDuel'
+  | 'gladiatorArena'
+  | 'tankBattalion'
+  | 'alienInvasion'
+  | 'spaceAsteroid'
+  | 'sharkHunt'
+  | 'dragonFlight'
+  | 'parkourRun'
+  | 'parachuteDrop'
+  | 'volleyballMatch'
+  | 'tennisMaster'
+  | 'hockeyShootout'
+  | 'karateTournament'
+  | 'skyDunk'
+  | 'brawlArena';
 
 export interface GameDef {
   id: number; // 1..58 (EXACTLY 58 unique games — zero duplicates!)
