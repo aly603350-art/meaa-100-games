@@ -48,16 +48,20 @@ export function effStage(stage = 1): number {
 export function diffFactor(d: Difficulty, stage = 1): { speed: number; ai: number; mult: number; tight: number } {
   const s = effStage(stage);
   const raw = clampStage(stage);
-  const stSpd = 1 + (s - 1) * 0.085;
-  const stAi = 1 + (s - 1) * 0.075;
-  const scoreBoost = (raw - 1) * 0.008;
+  const isBoss = raw % 10 === 0;
+  const wave = 1 + 0.09 * Math.sin(raw * 0.77) + (isBoss ? 0.08 : 0);
+  const aiWave = 1 + 0.08 * Math.cos(raw * 0.61) + (isBoss ? 0.06 : 0);
+  const stSpd = (1 + (s - 1) * 0.085) * wave;
+  const stAi = (1 + (s - 1) * 0.075) * aiWave;
+  const scoreBoost = (raw - 1) * 0.012 + (raw % 7 === 0 ? 0.5 : 0);
   if (d === 'pro') return { speed: 1.35 * stSpd, ai: 1.4 * stAi, mult: 2 + scoreBoost, tight: Math.max(0.56, 0.78 - (s - 1) * 0.02) };
   if (d === 'hard') return { speed: 1.16 * stSpd, ai: 1.2 * stAi, mult: 1.5 + scoreBoost, tight: Math.max(0.62, 0.89 - (s - 1) * 0.02) };
   return { speed: stSpd, ai: stAi, mult: 1 + scoreBoost, tight: Math.max(0.68, 1 - (s - 1) * 0.02) };
 }
 
 export function stageSpeedScale(stage?: number): number {
-  return 1 + (effStage(stage ?? 1) - 1) * 0.09;
+  const raw = clampStage(stage ?? 1);
+  return (1 + (effStage(raw) - 1) * 0.09) * (1 + 0.075 * Math.sin(raw * 0.83));
 }
 
 // Engine v2.0 Anti-Stick Physics Solver: prevents pucks/balls from ever sticking in corners or under paddles

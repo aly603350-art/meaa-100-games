@@ -158,7 +158,30 @@ export type EngineId =
   | 'alchemyMatch'
   | 'sheepHerder'
   | 'solarBalance'
-  | 'grandMasterChess';
+  | 'grandMasterChess'
+  // 22 Brand-New Ultra-Distinct Replacement Games (#63, #68-71, #73-74, #77, #79-80, #83-84, #86, #89-93, #95-97, #99)
+  | 'ironDomeDefense'
+  | 'joustKnightDuel'
+  | 'krakenTentacle'
+  | 'portalStrike'
+  | 'helixDestroyer'
+  | 'neonPathDraw'
+  | 'prismSerpent'
+  | 'pendulumJump'
+  | 'hurdleDashPro'
+  | 'cricketBlitz'
+  | 'bicycleKickPro'
+  | 'megaWaveSurf'
+  | 'spearOlympiad'
+  | 'rapidsKayak'
+  | 'badmintonSmash'
+  | 'sandboardDunes'
+  | 'handballBlitz'
+  | 'skeetClayShoot'
+  | 'hexTerritoryDuel'
+  | 'magnetBlocks'
+  | 'ropeCutGold'
+  | 'hexPulsePuzzle';
 
 export interface GameDef {
   id: number; // 1..100 (EXACTLY 100 unique games — zero duplicates!)

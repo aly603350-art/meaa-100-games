@@ -26,10 +26,14 @@ import { ApexStrategyPack } from '../games/ultra100/ApexStrategyPack';
 import { CrystalCannonGame } from '../games/ultra100/CrystalCannonGame';
 import { ReplacedSevenPack } from '../games/ultra100/ReplacedSevenPack';
 import { ReplacedThreePack } from '../games/ultra100/ReplacedThreePack';
+import { NewActionPackA } from '../games/ultra100/NewActionPackA';
+import { NewSportsPackB } from '../games/ultra100/NewSportsPackB';
+import { NewSkillPuzzlePackC } from '../games/ultra100/NewSkillPuzzlePackC';
 import { MultiplayerArenaGames } from '../games/realistic/MultiplayerArenaGames';
 import { SportsFieldGames } from '../games/realistic/SportsFieldGames';
 import { SportsTableGames } from '../games/realistic/SportsTableGames';
 import { MAX_GAME_LEVEL } from '../game/realEngine';
+import { getStageBlueprint } from '../game/stageBlueprints';
 import { CATEGORY_LABELS, DIFFICULTY_META } from '../hub/catalog';
 import { Difficulty, GameDef } from '../hub/types';
 
@@ -167,29 +171,40 @@ export const GameHost: React.FC<GameHostProps> = ({
       case 'archeryWindPro':
       case 'freeThrowArena':
         return <ReplacedSevenPack {...props} />;
-      case 'gravityMaze':
-      case 'asteroidMiner':
+      case 'ironDomeDefense':
+      case 'joustKnightDuel':
+      case 'krakenTentacle':
+      case 'portalStrike':
+      case 'helixDestroyer':
+      case 'neonPathDraw':
+      case 'prismSerpent':
+      case 'pendulumJump':
+        return <NewActionPackA {...props} />;
+      case 'hurdleDashPro':
+      case 'cricketBlitz':
+      case 'bicycleKickPro':
+      case 'megaWaveSurf':
+      case 'spearOlympiad':
+      case 'rapidsKayak':
+      case 'badmintonSmash':
+      case 'sandboardDunes':
+        return <NewSportsPackB {...props} />;
+      case 'handballBlitz':
+      case 'skeetClayShoot':
+      case 'hexTerritoryDuel':
+      case 'magnetBlocks':
+      case 'ropeCutGold':
+      case 'hexPulsePuzzle':
+        return <NewSkillPuzzlePackC {...props} />;
       case 'rhythmBlade':
       case 'craneStackPro':
-      case 'shieldWall':
-      case 'magmaBridge':
       case 'stealthLaser':
-      case 'orbitalSling':
         return <ApexActionPack {...props} />;
       case 'cyclingSprint':
       case 'rowingRegatta':
-      case 'fencingDuel':
-      case 'weightLiftPro':
-      case 'discThrow':
-      case 'waterPoloStrike':
-      case 'dartboard301':
         return <ApexSportsPack {...props} />;
       case 'pipeFlow':
-      case 'safeCracker':
-      case 'trafficDirector':
-      case 'alchemyMatch':
       case 'sheepHerder':
-      case 'solarBalance':
       case 'grandMasterChess':
         return <ApexStrategyPack {...props} />;
       case 'knifeThrowMaster':
@@ -200,23 +215,15 @@ export const GameHost: React.FC<GameHostProps> = ({
       case 'bombSquad':
       case 'laserBounce':
       case 'turretRail':
-      case 'wreckingBall':
       case 'lavaFloorEscape':
       case 'meteorShield':
         return <MegaActionArena {...props} />;
       case 'penaltyKeeper':
       case 'tableFootball':
-      case 'baseballHomeRun':
-      case 'golfDrive':
-      case 'boxingBag':
-      case 'skiJump':
       case 'curlingIce':
         return <MegaSportsSkills {...props} />;
-      case 'dominoChain':
-      case 'castleSiege':
       case 'fishingMaster':
       case 'subwaySwitch':
-      case 'memoryDuel':
       case 'captureFlag':
         return <MegaStrategyParty {...props} />;
       case 'motoHighway':
@@ -517,30 +524,63 @@ export const GameHost: React.FC<GameHostProps> = ({
                   })}
                 </div>
 
-                {/* 20 Stage Buttons Grid */}
+                {/* 20 Stage Buttons Grid with unique Boss (★) & Golden (◆) indicators */}
                 <div className="grid grid-cols-5 gap-1.5">
                   {Array.from({ length: 20 }, (_, idx) => stagePage * 20 + idx + 1).map((lvl) => {
                     const unlocked = lvl <= safeUnlocked;
                     const active = selectedLevel === lvl;
+                    const isBossLvl = lvl % 10 === 0;
+                    const isBonusLvl = !isBossLvl && lvl % 7 === 0;
                     return (
                       <button
                         key={lvl}
                         type="button"
                         disabled={!unlocked}
                         onClick={() => setSelectedLevel(lvl)}
-                        className={`flex h-9 items-center justify-center gap-0.5 rounded-xl border text-[11px] font-extrabold tabular-nums transition-all ${
+                        className={`relative flex h-9 items-center justify-center gap-0.5 rounded-xl border text-[11px] font-extrabold tabular-nums transition-all ${
                           active
                             ? 'scale-105 border-[#FFF4DC] bg-gradient-to-b from-[#F5D793] to-[#C89B49] text-[#0B161E] shadow-lg'
                             : unlocked
-                            ? 'border-[#E5C17B]/40 bg-[#132634] text-[#F4EFE6] hover:border-[#E5C17B]'
+                            ? isBossLvl
+                              ? 'border-[#EF4444]/60 bg-[#3B1014] text-[#FCA5A5] hover:border-[#F87171]'
+                              : isBonusLvl
+                              ? 'border-[#FACC15]/60 bg-[#2C2108] text-[#FDE047] hover:border-[#FACC15]'
+                              : 'border-[#E5C17B]/40 bg-[#132634] text-[#F4EFE6] hover:border-[#E5C17B]'
                             : 'cursor-not-allowed border-white/10 bg-[#09131A] text-[#F4EFE6]/25'
                         }`}
                       >
-                        {unlocked ? <span>{lvl}</span> : <Lock className="h-3 w-3" />}
+                        {unlocked ? <span>{isBossLvl ? `★${lvl}` : isBonusLvl ? `◆${lvl}` : lvl}</span> : <Lock className="h-3 w-3" />}
                       </button>
                     );
                   })}
                 </div>
+
+                {/* Live Unique Stage Blueprint Preview Card */}
+                {(() => {
+                  const bp = getStageBlueprint(game.id, selectedLevel);
+                  return (
+                    <div
+                      className="mt-3 rounded-xl border p-2.5 text-right"
+                      style={{
+                        borderColor: `${bp.palette.accent}66`,
+                        background: `linear-gradient(135deg, ${bp.palette.bgMid}, ${bp.palette.bgTop})`,
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold">
+                        <span style={{ color: bp.palette.accent }}>
+                          {bp.isBoss ? '★ ' : bp.isBonus ? '◆ ' : ''}{bp.chapterName} · {bp.palette.name}
+                        </span>
+                        <span className="rounded-md bg-black/40 px-1.5 py-0.5 text-[9.5px] text-white/80 tabular-nums">{bp.stageCode}</span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-white/90">
+                        <span className="rounded-md bg-white/10 px-1.5 py-0.5">{bp.modifierLabel}</span>
+                        <span className="rounded-md bg-white/10 px-1.5 py-0.5 tabular-nums">سرعة ×{bp.speedMult.toFixed(2)}</span>
+                        <span className="rounded-md bg-white/10 px-1.5 py-0.5 tabular-nums">جاذبية ×{bp.gravityScale}</span>
+                        <span className="rounded-md bg-white/10 px-1.5 py-0.5 tabular-nums">هدف: {bp.targetCount}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Primary Start Button */}
@@ -570,7 +610,14 @@ export const GameHost: React.FC<GameHostProps> = ({
         showGoal ? (
           <footer className="z-20 flex shrink-0 items-center justify-between gap-2 border-t border-[#E5C17B]/15 bg-[#081219]/95 px-2.5 py-1.5 sm:px-5 sm:py-2">
             <div className="min-w-0 flex-1 whitespace-normal break-words text-center text-[11px] leading-snug sm:text-xs">
-              <span className="font-bold text-[#E5C17B]">المرحلة {selectedLevel} · الهدف: {game.goal}</span>
+              {(() => {
+                const bp = getStageBlueprint(game.id, selectedLevel);
+                return (
+                  <span className="font-bold" style={{ color: bp.palette.accent }}>
+                    م{selectedLevel} · {bp.palette.name} ({bp.modifierLabel}) · {game.goal}
+                  </span>
+                );
+              })()}
               {game.hint && (
                 <span className="mt-0.5 block text-[10px] font-medium text-[#F4EFE6]/70 sm:mt-0 sm:mr-2 sm:inline sm:text-[11px]">
                   {game.hint}
