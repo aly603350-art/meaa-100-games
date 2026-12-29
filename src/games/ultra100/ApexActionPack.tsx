@@ -10,11 +10,13 @@ import {
   fitViewport,
   getSurfacePattern,
   JuiceFX,
+  effStage,
 } from '../../game/realEngine';
 import { GameRuntimeProps } from '../../hub/types';
 
 // ================= #79 GRAVITY MAZE (CHROME MERCURY BALL) =================
-const GravityMazeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const GravityMazeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -79,7 +81,7 @@ const GravityMazeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
         }
         if (Math.hypot(bx - portal.x, by - portal.y) < portal.r + 14) {
           score = 150 + level * 40; onScoreRef.current(score); ended = true; soundEngine.levelUp();
-          onFinishRef.current({ won: true, score, subtitle: `وصلت للبوابة الذهبية! المرحلة ${level}` });
+          onFinishRef.current({ won: true, score, subtitle: `وصلت للبوابة الذهبية! المرحلة ${rawLevel}` });
         }
         fx.step(dt);
       }
@@ -96,13 +98,14 @@ const GravityMazeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onDownSteer); window.removeEventListener('pointermove', steer); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#07111A]" />;
 };
 
 // ================= #80 ASTEROID MINER (DRILL GOLD ORE VEINS) =================
-const AsteroidMinerGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const AsteroidMinerGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -119,7 +122,7 @@ const AsteroidMinerGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let score = 0, timer = 28, spin = 0, ang = -Math.PI / 2, ended = false;
     const cx = VW / 2, cy = VH / 2, rockR = 115;
@@ -166,13 +169,14 @@ const AsteroidMinerGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', mine); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#050A14]" />;
 };
 
 // ================= #81 RHYTHM BLADE (NEON BEAT CUBES L/R) =================
-const RhythmBladeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const RhythmBladeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -189,7 +193,7 @@ const RhythmBladeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     const strikeY = VH - 145;
     let score = 0, combo = 0, misses = 0, spawnT = 0.5, ended = false;
@@ -202,7 +206,7 @@ const RhythmBladeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
         cubes[idx].hit = true; combo++; score += 30 + combo * 5; onScoreRef.current(score);
         fx.burst(side === 0 ? 165 : VW - 165, strikeY, side === 0 ? '#38BDF8' : '#F472B6', 18, 260, 0);
         fx.text(side === 0 ? 165 : VW - 165, strikeY - 40, `×${combo}`, '#FDE047', 22); soundEngine.catchBall(2, 6);
-        if (score >= 380 + level * 90) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `أداء إيقاعي مذهل المرحلة ${level}!` }); }
+        if (score >= 380 + level * 90) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `أداء إيقاعي مذهل المرحلة ${rawLevel}!` }); }
       } else { combo = 0; fx.kickShake(5); soundEngine.tick(false); }
     };
     const toArena = (x: number, y: number) => { const r = canvas.getBoundingClientRect(); return { x: (x - r.left - vp.ox) / vp.scale, y: (y - r.top - vp.oy) / vp.scale }; };
@@ -240,13 +244,14 @@ const RhythmBladeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#070E1A]" />;
 };
 
 // ================= #82 CRANE STACK PRO (HARBOR CONTAINERS) =================
-const CraneStackProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const CraneStackProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -263,7 +268,7 @@ const CraneStackProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     const stack: Array<{ x: number; y: number; color: string }> = [{ x: VW / 2, y: VH - 108, color: '#0284C7' }];
     let swingA = 0, dropped: { x: number; y: number; vy: number; color: string } | null = null, score = 0, ended = false;
@@ -311,13 +316,14 @@ const CraneStackProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#0C4A6E]" />;
 };
 
 // ================= #83 SHIELD WALL (DEFLECT PLASMA BOLTS BACK) =================
-const ShieldWallGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const ShieldWallGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -334,7 +340,7 @@ const ShieldWallGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, l
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let px = VW / 2, bossHp = 5 + level, score = 0, hp = 3, fireT = 0.7, ended = false;
     const bolts: Array<{ x: number; y: number; vx: number; vy: number; friendly?: boolean }> = [];
@@ -380,13 +386,14 @@ const ShieldWallGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, l
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onDownShield); window.removeEventListener('pointermove', onM); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#07111A]" />;
 };
 
 // ================= #84 MAGMA BRIDGE (HOLD-TO-EXTEND STEEL SPAN) =================
-const MagmaBridgeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const MagmaBridgeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -403,7 +410,7 @@ const MagmaBridgeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let state: 'idle' | 'grow' | 'drop' | 'check' = 'idle', len = 0, ang = -Math.PI / 2;
     let gapStart = 120, gapEnd = 285, targetW = 72, score = 0, spans = 0, ended = false;
@@ -425,7 +432,7 @@ const MagmaBridgeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
             const endX = gapStart + len;
             if (endX >= gapEnd && endX <= gapEnd + targetW) {
               spans++; score += 100; onScoreRef.current(score); fx.burst(endX, VH - 200, '#34D399', 16, 220, 120); soundEngine.catchBall(2, 6);
-              if (spans >= 4 + Math.floor(level / 2)) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `عبرت جميع الجسور في المرحلة ${level}!` }); }
+              if (spans >= 4 + Math.floor(level / 2)) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `عبرت جميع الجسور في المرحلة ${rawLevel}!` }); }
               else nextSpan();
             } else {
               ended = true; fx.kickShake(14); soundEngine.explosion(0.75); onFinishRef.current({ won: false, score, subtitle: 'الجسر قصير أو طويل أكثر من اللازم!' });
@@ -445,13 +452,14 @@ const MagmaBridgeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointerup', onU); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#2A0806]" />;
 };
 
 // ================= #85 STEALTH LASER (DODGE SWEEPING BEAMS) =================
-const StealthLaserGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const StealthLaserGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -468,7 +476,7 @@ const StealthLaserGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let px = VW / 2, py = VH - 80, tx = px, ty = py, t = 0, score = 0, ended = false;
     const lasers = [190, 315, 440, 560].map((y, i) => ({ y, phase: i * 1.3 }));
@@ -492,7 +500,7 @@ const StealthLaserGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
             ended = true; fx.kickShake(14); soundEngine.explosion(0.7); onFinishRef.current({ won: false, score, subtitle: 'انكشفت بأشعة الليزر!' });
           }
         }
-        if (py < 95) { score = 200 + level * 50; onScoreRef.current(score); ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `سرقت الماسة في المرحلة ${level}!` }); }
+        if (py < 95) { score = 200 + level * 50; onScoreRef.current(score); ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `سرقت الماسة في المرحلة ${rawLevel}!` }); }
         fx.step(dt);
       }
       drawArenaFrame(ctx, vp, VW, VH);
@@ -509,13 +517,14 @@ const StealthLaserGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#090F18]" />;
 };
 
 // ================= #86 ORBITAL SLING (GRAVITY PLANET SLINGSHOT) =================
-const OrbitalSlingGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const OrbitalSlingGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -581,7 +590,7 @@ const OrbitalSlingGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#040812]" />;
 };

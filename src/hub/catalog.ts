@@ -26,17 +26,17 @@ export const CATEGORY_LABELS: Record<string, string> = {
   classic: 'كلاسيكيات',
 };
 
-// EXACTLY 100 completely unique games — ZERO duplicates, each with its own engine, 10 stages & clear Arabic goal!
+// EXACTLY 100 completely unique games — ZERO duplicates, each with its own engine, 500 stages & clear Arabic goal!
 export const GAMES_CATALOG: GameDef[] = [
   // ================= NEW ULTRA-REALISTIC SPORTS & MULTIPLAYER (1–10 Featured First? Keep logical IDs 41–50 or showcase featured row!) =================
   // Keeping IDs 1–40 intact so saved user scores remain valid, and adding 41–50 as the flagship realistic games!
 
   // ================= ACTION & PHYSICS (1–10) =================
   {
-    id: 1, title: 'كرات 100 الفيزيائية', subtitle: 'أطلق 100 كرة داخل الكؤوس الدوارة والمضاعفات',
-    goal: 'افتح البوابة في التوقيت المثالي لإسقاط الكرات داخل الكؤوس الأعلى مضاعفة',
-    category: 'action', engine: 'balls', accent: '#E5C17B', symbol: '●',
-    hint: 'اضغط مطولاً أو مسافة لفتح البوابة', scoreLabel: 'النقاط', players: '1', isRealistic: true,
+    id: 1, title: 'مدفع البلورات الملكية', subtitle: 'صوّب بالارتداد وفجّر عناقيد البلورات الملونة عبر 500 مرحلة فريدة',
+    goal: 'طابق 3 بلورات أو أكثر من نفس اللون لإسقاط التشكيل قبل وصوله للخط الذهبي',
+    category: 'action', engine: 'crystalBubble', accent: '#A855F7', symbol: '💎',
+    hint: 'اسحب للتصويب بالارتداد وأفلت لإطلاق البلورة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 2, title: 'موتو الطريق السريع', subtitle: 'دراجة خارقة عند الغروب مع انزلاق ومناورات وتجاوز خاطف',
@@ -119,10 +119,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اسحب في أي مكان للتحرك · تصويب تلقائي 360°', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
-    id: 15, title: 'نفق الدرون ثلاثي الأبعاد', subtitle: 'حلّق داخل نفق ليزر دوار واعبر الفتحات الخضراء المضيئة',
-    goal: 'حرّك طائرتك حول الحافة الدائرية لتفادي جدران الليزر المقتربة',
-    category: 'skill', engine: 'droneTunnel', accent: '#38BDF8', symbol: '🌀',
-    hint: 'اسحب دائرياً حول مركز النفق للتوجيه', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 15, title: 'صائد السكاكين الملكي', subtitle: 'ارمِ الخناجر الدمشقية نحو الدرع الذهبي الدوار وتجنب التصادم',
+    goal: 'أغرس جميع السكاكين واقطع الياقوت الأحمر لتحطيم الدرع عبر 500 مرحلة',
+    category: 'skill', engine: 'knifeThrowMaster', accent: '#E5C17B', symbol: '🗡',
+    hint: 'انقر الشاشة أو المسافة لرمي السكين في التوقيت الصحيح', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 16, title: 'سيف النينجا', subtitle: 'مواجهة سريعة تحت ضوء القمر مع قطع الأعداء وصد الشوريكين',
@@ -331,10 +331,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'أزرار لمس للاعبين أو أسهم+مسافة وWASD', scoreLabel: 'الانتصارات', players: '1-2', isNew: true, isRealistic: true,
   },
   {
-    id: 49, title: 'تصادم السومو (2–4)', subtitle: 'حلبة بركانية متقلصة وجولات بطولة ضد 3 بوت أو 2–4 لاعبين',
-    goal: 'اضغط للاندفاع نحو الخصم ودفعه خارج الحلبة البركانية حتى 3 انتصارات',
-    category: 'action', engine: 'sumoArena', accent: '#F472B6', symbol: '◉',
-    hint: 'اختر ضد 3 بوت أو 2–4 لاعبين واضغط زاويتك', scoreLabel: 'الانتصارات', players: '2-4', isNew: true, isRealistic: true,
+    id: 49, title: 'سباق التاج الملكي (2–4)', subtitle: 'معركة حماسية لاختطاف التاج الذهبي وحمايته في ساحة الرخام',
+    goal: 'امسك التاج الذهبي أطول مدة واخطفه من الخصوم باندفاعك القوي',
+    category: 'action', engine: 'crownGrabParty', accent: '#FACC15', symbol: '👑',
+    hint: 'اسحب للتحرك · اضغط أزرار الاندفاع لخطف التاج (1–4 لاعبين)', scoreLabel: 'النقاط', players: '2-4', isNew: true, isRealistic: true,
   },
   {
     id: 50, title: 'سباق القنبلة (2–4)', subtitle: 'مرّر القنبلة الموقوتة للخصوم قبل انتهاء العد التنازلي داخل المتاهة',
@@ -345,10 +345,10 @@ export const GAMES_CATALOG: GameDef[] = [
 
   // ================= 8 BRAND-NEW HIGH-GRAPHICS FEATURED GAMES (51–58) =================
   {
-    id: 51, title: 'سباق القضبان السريع', subtitle: 'جري ثلاثي المسارات بمنظور 3D وسط القطارات والعملات',
-    goal: 'تفادَ القطارات والحواجز بالقفز أو الانخفاض واجمع العملات والمغناطيس لأبعد مسافة',
-    category: 'action', engine: 'railDash', accent: '#F472B6', symbol: '🚄',
-    hint: 'اسحب يمين/يسار/فوق/تحت أو استخدم الأسهم', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 51, title: 'حفار الأعماق الماسية', subtitle: 'اخترق طبقات الأرض والصخور البركانية لجمع الماس والذهب والوقود',
+    goal: 'اهبط بأمان إلى العمق المستهدف واجمع الكنوز قبل نفاد الوقود أو تحطم الدرع',
+    category: 'action', engine: 'diamondDrill', accent: '#38BDF8', symbol: '⛏',
+    hint: 'اسحب يميناً ويساراً لتوجيه الحفار الماسي', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 52, title: 'عالم المكعبات', subtitle: 'عالم حر للتعدين وبناء القلاع مع دورة ليل ونهار وألماس',
@@ -387,10 +387,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'ارمِ النرد ثم اضغط القطعة المضيئة للتحريك', scoreLabel: 'الواصلون', players: '2-4', isNew: true, isRealistic: true,
   },
   {
-    id: 58, title: 'لو خيروك', subtitle: 'أسئلة ممتعة ومواقف طريفة وخارقة للعب الفردي أو الجماعي',
-    goal: 'اختر الخيار الأقرب لك وشاهد نسب التصويت أو شارك التصويت مع 2–4 أصدقاء',
+    id: 58, title: 'لو خيروك (+1250 سؤال)', subtitle: 'أكثر من 1,250 سؤال مضحك وخارق ومغامرة للعب الفردي أو الجماعي',
+    goal: 'اختر الخيار الأقرب لك وشاهد نسب التصويت عبر 4 فئات ومئات الأسئلة المتجددة',
     category: 'classic', engine: 'wouldYouRather', accent: '#F472B6', symbol: '؟',
-    hint: 'اضغط أحد البطاقتين للاختيار والتصويت', scoreLabel: 'الجولات', players: '2-4', isNew: true, isRealistic: true,
+    hint: 'اضغط أحد البطاقتين للاختيار والتصويت · 1–4 لاعبين', scoreLabel: 'الجولات', players: '2-4', isNew: true, isRealistic: true,
   },
 
   // ================= 20 BRAND-NEW COMPLETELY DISTINCT GAMES (59–78) =================

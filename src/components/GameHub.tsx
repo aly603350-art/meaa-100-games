@@ -142,10 +142,10 @@ export const GameHub: React.FC<GameHubProps> = ({
               <div className="min-w-0 flex-1">
                 <h2 className="text-2xl font-extrabold leading-tight text-[#F4EFE6] sm:text-4xl">
                   لودو العراق
-                  <span className="block text-[#E5C17B]">100 لعبة مختلفة · 10 مراحل لكل لعبة</span>
+                  <span className="block text-[#E5C17B]">100 لعبة مختلفة · 500 مرحلة لكل لعبة</span>
                 </h2>
                 <p className="mt-2 text-xs font-medium text-[#F4EFE6]/85 sm:text-sm tabular-nums">
-                  {GAMES_CATALOG.length} لعبة فريدة بدون تكرار · لعبت {playedCount}/{GAMES_CATALOG.length} · محرك Engine v3.0 Ultra · أوفلاين 100%
+                  {GAMES_CATALOG.length} لعبة فريدة بدون تكرار · لعبت {playedCount}/{GAMES_CATALOG.length} · 50,000 مرحلة · أوفلاين 100%
                 </p>
               </div>
 
@@ -271,11 +271,11 @@ export const GameHub: React.FC<GameHubProps> = ({
         {category === 'all' && !query && (
           <section className="mt-7">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-[#E5C17B]">29 لعبة جديدة ومستبدلة كلياً (Engine v3.0 Ultra)</h3>
-              <span className="text-[11px] text-[#F4EFE6]/55">درون FPV · غواصة · سنوكر · قوس · سلة · شطرنج</span>
+              <h3 className="text-sm font-extrabold text-[#E5C17B]">33 لعبة جديدة ومستبدلة كلياً (500 مرحلة لكل لعبة)</h3>
+              <span className="text-[11px] text-[#F4EFE6]/55">مدفع بلورات · سكاكين · تاج 2–4 · حفار · لو خيروك +1250</span>
             </div>
             <div className="mb-3 flex gap-2.5 overflow-x-auto pb-1.5">
-              {GAMES_CATALOG.filter((g) => g.id >= 79 || [9, 22, 32, 33, 43, 45, 47].includes(g.id)).map((g) => (
+              {GAMES_CATALOG.filter((g) => g.id >= 79 || [1, 9, 15, 22, 32, 33, 43, 45, 47, 49, 51, 58].includes(g.id)).map((g) => (
                 <button
                   key={g.id}
                   type="button"
@@ -291,7 +291,11 @@ export const GameHub: React.FC<GameHubProps> = ({
                   <div className="min-w-0">
                     <div className="truncate text-xs font-extrabold text-[#F4EFE6]">{g.title}</div>
                     <div className="mt-0.5 text-[10px] font-bold text-[#34D399]">
-                      {[9, 22, 32, 33, 43, 45, 47].includes(g.id) ? 'مُستبدلة كلياً · Ultra' : 'جديدة كلياً · Ultra'}
+                      {[1, 9, 15, 22, 32, 33, 43, 45, 47, 49, 51].includes(g.id)
+                        ? 'مُستبدلة كلياً · Ultra'
+                        : g.id === 58
+                        ? '+1,250 سؤال فريد'
+                        : 'جديدة كلياً · Ultra'}
                     </div>
                   </div>
                 </button>
@@ -299,7 +303,7 @@ export const GameHub: React.FC<GameHubProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {([
-                { id: 51, img: featRailImg, tag: 'منظور 3D' },
+                { id: 51, img: featRailImg, tag: 'حفر الماس' },
                 { id: 52, img: featBlockImg, tag: 'عالم حر' },
                 { id: 53, img: featRingImg, tag: '1–2 لاعب' },
                 { id: 54, img: featSoccerImg, tag: '1–2 لاعب' },
@@ -480,7 +484,7 @@ export const GameHub: React.FC<GameHubProps> = ({
                       <span className="mx-1" aria-hidden="true">·</span>
                       {CATEGORY_LABELS[game.category]}
                       <span className="mx-1" aria-hidden="true">·</span>
-                      <span className="font-bold text-[#E5C17B]/90">م{stats.levels[game.id] ?? 1}/10</span>
+                      <span className="font-bold text-[#E5C17B]/90">م{stats.levels[game.id] ?? 1}/500</span>
                       {game.players && game.players !== '1' && (
                         <>
                           <span className="mx-1" aria-hidden="true">·</span>

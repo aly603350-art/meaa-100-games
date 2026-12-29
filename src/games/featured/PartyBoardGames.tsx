@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dices, RefreshCw, Users } from 'lucide-react';
 import { soundEngine } from '../../game/sound';
 import { GameRuntimeProps } from '../../hub/types';
+import { WYR_MEGA_BANK, WyrItem } from './wouldYouRatherBank';
 
 // Small reusable 3D-shaded Dice face
 const DiceBox: React.FC<{ value: number; rolling?: boolean; onClick?: () => void; disabled?: boolean; color?: string }> = ({
@@ -524,43 +525,7 @@ const FamilyLudoGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreChange
 };
 
 // ================= 58. WOULD YOU RATHER (لو خيروك — SOLO & 2–4P GROUP) =================
-interface WyrItem { cat: 'funny' | 'power' | 'adventure' | 'life'; a: string; b: string; pctA: number }
-const WYR_BANK: WyrItem[] = [
-  { cat: 'power', a: 'تطير في السماء بحرية كاملة', b: 'تصبح غير مرئي متى شئت', pctA: 56 },
-  { cat: 'power', a: 'تقرأ أفكار الناس حولك', b: 'تسافر عبر الزمن للماضي أو المستقبل', pctA: 39 },
-  { cat: 'power', a: 'تتنفس تحت الماء وتكتشف الأعماق', b: 'تتحدث مع جميع الحيوانات', pctA: 48 },
-  { cat: 'power', a: 'توقف الزمن ساعة كل يوم', b: 'تتعلم أي لغة جديدة في 5 دقائق', pctA: 64 },
-  { cat: 'power', a: 'تمتلك سرعة فائقة كالبرق', b: 'تمتلك قوة خارقة غير محدودة', pctA: 62 },
-  { cat: 'funny', a: 'تضحك كلما حاولت أن تكون جاداً', b: 'تعطس كلما قلت كلمة نعم', pctA: 45 },
-  { cat: 'funny', a: 'تأكل نفس وجبتك المفضلة طوال السنة', b: 'تجرب كل يوم أكلة جديدة عشوائية', pctA: 51 },
-  { cat: 'funny', a: 'ترتدي حذاءً أكبر بـ3 مقاسات يومياً', b: 'تلبس معطف شتاء في عز الصيف', pctA: 72 },
-  { cat: 'funny', a: 'صوتك يتحول لصوت روبوت يوم كامل', b: 'تتحدث همساً فقط لمدة أسبوع', pctA: 41 },
-  { cat: 'funny', a: 'تعيش يوماً بلا هاتف إطلاقاً', b: 'تعيش يوماً بلا إنترنت على هاتفك', pctA: 33 },
-  { cat: 'adventure', a: 'رحلة بحرية فاخرة حول العالم', b: 'مغامرة تخييم فوق جبال الثلج', pctA: 68 },
-  { cat: 'adventure', a: 'السفر في رحلة سياحية إلى الفضاء', b: 'استكشاف غابة أمازون الكثيفة', pctA: 74 },
-  { cat: 'adventure', a: 'العيش سنة كاملة في جزيرة هادئة', b: 'العيش سنة في مدينة مستقبلية مزدحمة', pctA: 47 },
-  { cat: 'adventure', a: 'اكتشاف كنز أثري قديم تحت الأرض', b: 'العثور على كوكب جديد صالح للحياة', pctA: 44 },
-  { cat: 'adventure', a: 'قيادة سيارة سباق في حلبة عالمية', b: 'قيادة طائرة خاصة فوق الغيوم', pctA: 42 },
-  { cat: 'life', a: 'تستيقظ باكراً بنشاط كل يوم تلقائياً', b: 'تنام في 10 ثوانٍ متى أردت', pctA: 58 },
-  { cat: 'life', a: 'تمتلك ذاكرة فوتوغرافية لا تنسى', b: 'تمتلك حظاً سعيداً في كل موقف', pctA: 46 },
-  { cat: 'life', a: 'تعمل 3 أيام فقط براتب كامل', b: 'تعمل من المنزل طول العمر', pctA: 63 },
-  { cat: 'life', a: 'تشرب قهوة مثالية كل صباح مجاناً', b: 'تسافر تذكرة مجانية كل صيف', pctA: 24 },
-  { cat: 'life', a: 'تقضي العطلة مع العائلة في مزرعة', b: 'تقضي العطلة مع الأصدقاء على البحر', pctA: 52 },
-  { cat: 'power', a: 'تصلح أي جهاز بمجرد لمسه', b: 'تشفي أي صداع أو تعب فوراً', pctA: 34 },
-  { cat: 'adventure', a: 'تزور 10 دول أوروبية في شهر', b: 'تزور اليابان وكوريا في رحلة طويلة', pctA: 55 },
-  { cat: 'funny', a: 'تفقد شاحنك دائماً عند 15%', b: 'تنسى كلمة السر كل يومين', pctA: 38 },
-  { cat: 'life', a: 'تجيد العزف على كل الآلات الموسيقية', b: 'تجيد الرسم كأعظم الفنانين', pctA: 53 },
-  { cat: 'power', a: 'تتحكم في الطقس من حولك', b: 'تنتقل آنياً لأي مكان على الخريطة', pctA: 29 },
-  { cat: 'funny', a: 'تأكل البيتزا بدون جبنة للأبد', b: 'تأكل الآيس كريم بدون برودة', pctA: 61 },
-  { cat: 'life', a: 'مليون الآن فوراً', b: '50 ألف كل شهر لمدى الحياة', pctA: 19 },
-  { cat: 'adventure', a: 'القفز بالمظلة من طائرة', b: 'الغوص الحر قرب الشعاب المرجانية', pctA: 49 },
-  { cat: 'power', a: 'تعرف نهاية أي فيلم قبل بدايته', b: 'تعرف من سيرافقك نجاحاً قبل الجميع', pctA: 14 },
-  { cat: 'life', a: 'تعيش في بيت ذكي كامل التقنية', b: 'تعيش في كوخ خشبي دافئ بالطبيعة', pctA: 54 },
-  { cat: 'funny', a: 'يُقرأ صوتك في إعلانات التلفزيون', b: 'تظهر صورتك على علبة عصير مشهورة', pctA: 66 },
-  { cat: 'adventure', a: 'ركوب منطاد هوائي فوق الصحراء', b: 'رحلة قطار سريعة عبر جبال الألب', pctA: 41 },
-];
-
-const WouldYouRatherGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreChange }) => {
+const WouldYouRatherGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onScoreChange }) => {
   const [players, setPlayers] = useState<1 | 2 | 3 | 4>(1);
   const [cat, setCat] = useState<'all' | WyrItem['cat']>('all');
   const [idx, setIdx] = useState(0);
@@ -570,15 +535,16 @@ const WouldYouRatherGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreCh
   const [voterTurn, setVoterTurn] = useState(0);
 
   const deck = useMemo(
-    () => (cat === 'all' ? WYR_BANK : WYR_BANK.filter((i) => i.cat === cat)),
+    () => (cat === 'all' ? WYR_MEGA_BANK : WYR_MEGA_BANK.filter((i) => i.cat === cat)),
     [cat]
   );
-  const current = deck[idx % deck.length];
+  const stageOffset = ((Math.max(1, level) - 1) * 7) % deck.length;
+  const current = deck[(stageOffset + idx) % deck.length];
 
   useEffect(() => {
     setIdx(0); setRounds(0); setPicked(null); setVotes([]); setVoterTurn(0);
     onScoreChange(0);
-  }, [resetSignal, cat, players]);
+  }, [resetSignal, cat, players, level]);
 
   const choose = (side: 'A' | 'B') => {
     soundEngine.unlock();
@@ -625,8 +591,14 @@ const WouldYouRatherGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreCh
           ))}
         </div>
         <div className="flex items-center gap-1 overflow-x-auto">
-          {([['all', 'الكل'], ['funny', 'مضحك'], ['power', 'خارق'], ['adventure', 'مغامرة'], ['life', 'حياة']] as const).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setCat(id)} className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${cat === id ? 'bg-[#38BDF8] text-[#081117]' : 'bg-[#12222D] text-[#F4EFE6]/70'}`}>
+          {([
+            ['all', `الكل (${WYR_MEGA_BANK.length})`],
+            ['funny', 'مضحك'],
+            ['power', 'خارق'],
+            ['adventure', 'مغامرة'],
+            ['life', 'حياة'],
+          ] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setCat(id)} className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-bold ${cat === id ? 'bg-[#38BDF8] text-[#081117]' : 'bg-[#12222D] text-[#F4EFE6]/70'}`}>
               {label}
             </button>
           ))}

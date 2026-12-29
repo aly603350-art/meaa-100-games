@@ -8,11 +8,13 @@ import {
   fitViewport,
   getSurfacePattern,
   JuiceFX,
+  effStage,
 } from '../../game/realEngine';
 import { GameRuntimeProps } from '../../hub/types';
 
 // ================= #94 PIPE FLOW (ROTATE COPPER PIPES) =================
-const PipeFlowGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onScoreChange, onFinish }) => {
+const PipeFlowGame: React.FC<GameRuntimeProps> = ({ resetSignal, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const [pipes, setPipes] = useState<number[]>(() => [0, 1, 2, 0, 1, 2, 1, 0, 2]);
   const [timer, setTimer] = useState(25);
   const [done, setDone] = useState(false);
@@ -21,7 +23,7 @@ const PipeFlowGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onSc
     setPipes([0, 1, 2, 0, 1, 2, 1, 0, 2]);
     setTimer(Math.max(12, 26 - level));
     setDone(false);
-  }, [resetSignal, level]);
+  }, [resetSignal, rawLevel]);
 
   useEffect(() => {
     if (done) return;
@@ -63,7 +65,8 @@ const PipeFlowGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onSc
 };
 
 // ================= #95 SAFE CRACKER (ROTARY BRASS DIAL) =================
-const SafeCrackerGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onScoreChange, onFinish }) => {
+const SafeCrackerGame: React.FC<GameRuntimeProps> = ({ resetSignal, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const [dial, setDial] = useState(0);
   const [code, setCode] = useState<number[]>(() => [3, 7, 1]);
   const [step, setStep] = useState(0);
@@ -72,7 +75,7 @@ const SafeCrackerGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, o
   useEffect(() => {
     setDial(0); setStep(0); setDone(false);
     setCode(Array.from({ length: Math.min(5, 2 + Math.ceil(level / 2)) }, () => Math.floor(Math.random() * 10)));
-  }, [resetSignal, level]);
+  }, [resetSignal, rawLevel]);
 
   const check = () => {
     if (done) return;
@@ -100,7 +103,8 @@ const SafeCrackerGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, o
 };
 
 // ================= #96 TRAFFIC DIRECTOR (INTERSECTION LIGHTS) =================
-const TrafficDirectorGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const TrafficDirectorGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -117,7 +121,7 @@ const TrafficDirectorGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficul
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let vertGreen = true, score = 0, spawnT = 0.7, ended = false;
     const cars: Array<{ x: number; y: number; vert: boolean; sp: number }> = [];
@@ -163,13 +167,14 @@ const TrafficDirectorGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficul
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', toggle); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#14532D]" />;
 };
 
 // ================= #97 ALCHEMY MATCH (GLOWING VIAL COMBOS) =================
-const AlchemyMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onScoreChange, onFinish }) => {
+const AlchemyMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const colors = ['#EF4444', '#38BDF8', '#34D399', '#E5C17B'];
   const [grid, setGrid] = useState<number[]>(() => Array.from({ length: 16 }, () => Math.floor(Math.random() * 4)));
   const [score, setScore] = useState(0);
@@ -179,7 +184,7 @@ const AlchemyMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, 
   useEffect(() => {
     setGrid(Array.from({ length: 16 }, () => Math.floor(Math.random() * 4)));
     setScore(0); setMoves(Math.max(8, 13 - Math.floor(level / 2))); setDone(false);
-  }, [resetSignal, level]);
+  }, [resetSignal, rawLevel]);
 
   const pop = (i: number) => {
     if (done) return;
@@ -211,7 +216,8 @@ const AlchemyMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, 
 };
 
 // ================= #98 SHEEP HERDER (STEER FLOCK INTO PEN) =================
-const SheepHerderGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const SheepHerderGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -263,13 +269,14 @@ const SheepHerderGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onDownMove); window.removeEventListener('pointermove', move); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#1E5F34]" />;
 };
 
 // ================= #99 SOLAR BALANCE (SEESAW BEAM EQUILIBRIUM) =================
-const SolarBalanceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const SolarBalanceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -286,7 +293,7 @@ const SolarBalanceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let tilt = 0, bx = 0, bvx = 0, score = 0, timer = 18 + level * 2, ended = false;
     const toArena = (x: number, y: number) => { const r = canvas.getBoundingClientRect(); return { x: (x - r.left - vp.ox) / vp.scale, y: (y - r.top - vp.oy) / vp.scale }; };
@@ -319,22 +326,23 @@ const SolarBalanceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onDownSolar); window.removeEventListener('pointermove', steer); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#090F1D]" />;
 };
 
 // ================= #100 GRAND MASTER CHESS (ONE-MOVE CHECKMATE PUZZLES) =================
-const GrandMasterChessGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onScoreChange, onFinish }) => {
+const GrandMasterChessGame: React.FC<GameRuntimeProps> = ({ resetSignal, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const puzzles = [
     { q: 'أين تتحرك الوزير (♛) لإعطاء كش ملك فوري؟', winIdx: 1, board: ['♚', '·', '·', '·', '·', '·', '·', '·', '♛', '·', '♔', '·', '·', '·', '·', '·'] },
     { q: 'انقر المربع الصحيح لإسقاط الملك الأسود بالرخ (♜):', winIdx: 3, board: ['·', '·', '♚', '·', '·', '·', '·', '·', '♜', '·', '·', '·', '·', '·', '♔', '·'] },
   ];
-  const p = puzzles[(level - 1) % puzzles.length];
+  const p = puzzles[(rawLevel - 1) % puzzles.length];
   const [done, setDone] = useState(false);
   const [msg, setMsg] = useState(p.q);
 
-  useEffect(() => { setDone(false); setMsg(p.q); }, [resetSignal, level, p.q]);
+  useEffect(() => { setDone(false); setMsg(p.q); }, [resetSignal, rawLevel, p.q]);
 
   const tap = (i: number) => {
     if (done) return;

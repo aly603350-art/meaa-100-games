@@ -9,6 +9,10 @@ export type GameCategory =
   | 'classic';
 
 export type EngineId =
+  | 'crystalBubble'
+  | 'knifeThrowMaster'
+  | 'crownGrabParty'
+  | 'diamondDrill'
   | 'balls'
   | 'breakout'
   | 'snake'
@@ -181,7 +185,7 @@ export interface CategoryMeta {
 
 export interface HubStats {
   scores: Record<number, number>;
-  levels: Record<number, number>; // Highest unlocked stage per game (1..10)
+  levels: Record<number, number>; // Highest unlocked stage per game (1..500)
   favorites: number[];
   recent: number[];
   muted: boolean;

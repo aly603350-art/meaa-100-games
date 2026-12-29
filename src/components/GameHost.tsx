@@ -6,7 +6,6 @@ import { NumberGames } from '../games/board/NumberGames';
 import { PuzzleGames } from '../games/board/PuzzleGames';
 import { ReflexGames } from '../games/board/ReflexGames';
 import { ActionCanvasGames } from '../games/canvas/ActionCanvasGames';
-import { BallsGameView } from '../games/canvas/BallsGameView';
 import { ExcitingActionGames } from '../games/canvas/ExcitingActionGames';
 import { ExcitingSkillGames } from '../games/canvas/ExcitingSkillGames';
 import { SkillCanvasGames } from '../games/canvas/SkillCanvasGames';
@@ -24,10 +23,13 @@ import { MegaStrategyParty } from '../games/mega/MegaStrategyParty';
 import { ApexActionPack } from '../games/ultra100/ApexActionPack';
 import { ApexSportsPack } from '../games/ultra100/ApexSportsPack';
 import { ApexStrategyPack } from '../games/ultra100/ApexStrategyPack';
+import { CrystalCannonGame } from '../games/ultra100/CrystalCannonGame';
 import { ReplacedSevenPack } from '../games/ultra100/ReplacedSevenPack';
+import { ReplacedThreePack } from '../games/ultra100/ReplacedThreePack';
 import { MultiplayerArenaGames } from '../games/realistic/MultiplayerArenaGames';
 import { SportsFieldGames } from '../games/realistic/SportsFieldGames';
 import { SportsTableGames } from '../games/realistic/SportsTableGames';
+import { MAX_GAME_LEVEL } from '../game/realEngine';
 import { CATEGORY_LABELS, DIFFICULTY_META } from '../hub/catalog';
 import { Difficulty, GameDef } from '../hub/types';
 
@@ -69,9 +71,10 @@ export const GameHost: React.FC<GameHostProps> = ({
   onRecordScore,
   onUnlockLevel,
 }) => {
-  const safeUnlocked = Math.max(1, Math.min(10, unlockedLevel || 1));
+  const safeUnlocked = Math.max(1, Math.min(MAX_GAME_LEVEL, unlockedLevel || 1));
   const [hasStarted, setHasStarted] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState(safeUnlocked);
+  const [stagePage, setStagePage] = useState(() => Math.floor((safeUnlocked - 1) / 20));
   const [score, setScore] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
   const [finishState, setFinishState] = useState<FinishState | null>(null);
@@ -96,7 +99,7 @@ export const GameHost: React.FC<GameHostProps> = ({
       setScore(res.score);
       const canUnlock = res.won || res.score > 0;
       let unlockedNext: number | undefined;
-      if (canUnlock && selectedLevel < 10) {
+      if (canUnlock && selectedLevel < MAX_GAME_LEVEL) {
         const nextLvl = selectedLevel + 1;
         onUnlockLevel(game, nextLvl);
         unlockedNext = nextLvl;
@@ -108,7 +111,9 @@ export const GameHost: React.FC<GameHostProps> = ({
   );
 
   const startGame = (lvl = selectedLevel) => {
-    setSelectedLevel(Math.max(1, Math.min(10, lvl)));
+    const clamped = Math.max(1, Math.min(MAX_GAME_LEVEL, lvl));
+    setSelectedLevel(clamped);
+    setStagePage(Math.floor((clamped - 1) / 20));
     setFinishState(null);
     setScore(0);
     setResetSignal((n) => n + 1);
@@ -123,8 +128,9 @@ export const GameHost: React.FC<GameHostProps> = ({
   };
 
   const playNextLevel = () => {
-    const nextLvl = Math.min(10, selectedLevel + 1);
+    const nextLvl = Math.min(MAX_GAME_LEVEL, selectedLevel + 1);
     setSelectedLevel(nextLvl);
+    setStagePage(Math.floor((nextLvl - 1) / 20));
     setFinishState(null);
     setScore(0);
     setResetSignal((n) => n + 1);
@@ -186,7 +192,10 @@ export const GameHost: React.FC<GameHostProps> = ({
       case 'solarBalance':
       case 'grandMasterChess':
         return <ApexStrategyPack {...props} />;
-      case 'droneTunnel':
+      case 'knifeThrowMaster':
+      case 'crownGrabParty':
+      case 'diamondDrill':
+        return <ReplacedThreePack {...props} />;
       case 'grapplingHook':
       case 'bombSquad':
       case 'laserBounce':
@@ -246,7 +255,6 @@ export const GameHost: React.FC<GameHostProps> = ({
       case 'speedBoat':
       case 'boxingChampion':
         return <ExtremeActionGames {...props} />;
-      case 'railDash':
       case 'blockWorld':
       case 'frontlineWar':
         return <ActionFeaturedGames {...props} />;
@@ -267,11 +275,10 @@ export const GameHost: React.FC<GameHostProps> = ({
       case 'basketball':
         return <SportsFieldGames {...props} />;
       case 'tankDuel':
-      case 'sumoArena':
       case 'partyReflex':
         return <MultiplayerArenaGames {...props} />;
-      case 'balls':
-        return <BallsGameView {...props} />;
+      case 'crystalBubble':
+        return <CrystalCannonGame {...props} />;
       case 'slicer':
       case 'pinball':
       case 'plinko':
@@ -366,7 +373,7 @@ export const GameHost: React.FC<GameHostProps> = ({
             className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border border-[#E5C17B]/40 bg-[#E5C17B]/12 px-2 text-[10px] font-extrabold text-[#E5C17B] hover:border-[#E5C17B] sm:h-10 sm:px-2.5 sm:text-[11px]"
           >
             <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-            <span>م{selectedLevel}/10</span>
+            <span>م{selectedLevel}/500</span>
           </button>
           <button
             type="button"
@@ -455,14 +462,64 @@ export const GameHost: React.FC<GameHostProps> = ({
                 })}
               </div>
 
-              {/* Stage Selector 1..10 */}
+              {/* Stage Selector 1..500 (Paginated: 5 chapters × 5 pages × 20 stages = ZERO lag!) */}
               <div className="mt-4 text-right">
                 <div className="mb-2 flex items-center justify-between text-[11px] font-bold">
                   <span className="text-[#F4EFE6]/85">اختر المرحلة</span>
-                  <span className="text-[#E5C17B] tabular-nums">المفتوحة: {safeUnlocked} / 10</span>
+                  <span className="text-[#E5C17B] tabular-nums">المفتوحة: {safeUnlocked} / {MAX_GAME_LEVEL}</span>
                 </div>
+
+                {/* Chapter Tabs (100 stages each) */}
+                <div className="mb-1.5 grid grid-cols-5 gap-1">
+                  {[0, 1, 2, 3, 4].map((chap) => {
+                    const start = chap * 100 + 1;
+                    const end = (chap + 1) * 100;
+                    const activeChap = Math.floor(stagePage / 5) === chap;
+                    return (
+                      <button
+                        key={chap}
+                        type="button"
+                        onClick={() => setStagePage(chap * 5)}
+                        className={`rounded-lg border py-1 text-[10px] font-extrabold tabular-nums transition-colors ${
+                          activeChap
+                            ? 'border-[#E5C17B] bg-[#E5C17B]/25 text-[#FFF4DC]'
+                            : 'border-white/10 bg-[#09131A] text-[#F4EFE6]/55 hover:border-[#E5C17B]/40'
+                        }`}
+                      >
+                        {start}-{end}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Sub-page Tabs (20 stages per page) */}
+                <div className="mb-2 grid grid-cols-5 gap-1">
+                  {[0, 1, 2, 3, 4].map((sub) => {
+                    const chapBase = Math.floor(stagePage / 5) * 5;
+                    const pg = chapBase + sub;
+                    const pStart = pg * 20 + 1;
+                    const pEnd = pStart + 19;
+                    const activePg = stagePage === pg;
+                    return (
+                      <button
+                        key={pg}
+                        type="button"
+                        onClick={() => setStagePage(pg)}
+                        className={`rounded-md border py-0.5 text-[9.5px] font-bold tabular-nums transition-colors ${
+                          activePg
+                            ? 'border-[#38BDF8] bg-[#38BDF8]/20 text-[#BAE6FD]'
+                            : 'border-white/10 bg-[#0A141C] text-[#F4EFE6]/50 hover:text-[#F4EFE6]'
+                        }`}
+                      >
+                        {pStart}-{pEnd}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 20 Stage Buttons Grid */}
                 <div className="grid grid-cols-5 gap-1.5">
-                  {Array.from({ length: 10 }, (_, idx) => idx + 1).map((lvl) => {
+                  {Array.from({ length: 20 }, (_, idx) => stagePage * 20 + idx + 1).map((lvl) => {
                     const unlocked = lvl <= safeUnlocked;
                     const active = selectedLevel === lvl;
                     return (
@@ -471,15 +528,15 @@ export const GameHost: React.FC<GameHostProps> = ({
                         type="button"
                         disabled={!unlocked}
                         onClick={() => setSelectedLevel(lvl)}
-                        className={`flex h-10 items-center justify-center gap-0.5 rounded-xl border text-xs font-extrabold tabular-nums transition-all ${
+                        className={`flex h-9 items-center justify-center gap-0.5 rounded-xl border text-[11px] font-extrabold tabular-nums transition-all ${
                           active
                             ? 'scale-105 border-[#FFF4DC] bg-gradient-to-b from-[#F5D793] to-[#C89B49] text-[#0B161E] shadow-lg'
                             : unlocked
                             ? 'border-[#E5C17B]/40 bg-[#132634] text-[#F4EFE6] hover:border-[#E5C17B]'
-                            : 'cursor-not-allowed border-white/10 bg-[#09131A] text-[#F4EFE6]/30'
+                            : 'cursor-not-allowed border-white/10 bg-[#09131A] text-[#F4EFE6]/25'
                         }`}
                       >
-                        {unlocked ? <span>{lvl}</span> : <Lock className="h-3.5 w-3.5" />}
+                        {unlocked ? <span>{lvl}</span> : <Lock className="h-3 w-3" />}
                       </button>
                     );
                   })}

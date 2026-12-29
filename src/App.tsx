@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { GameHost } from './components/GameHost';
 import { GameHub } from './components/GameHub';
+import { MAX_GAME_LEVEL } from './game/realEngine';
 import { soundEngine } from './game/sound';
 import { GAMES_CATALOG } from './hub/catalog';
 import { loadHubStats, saveHubStats } from './hub/storage';
@@ -96,7 +97,7 @@ export default function App() {
 
   const handleUnlockLevel = useCallback(
     (game: GameDef, nextLevel: number) => {
-      const clamped = Math.max(1, Math.min(10, nextLevel));
+      const clamped = Math.max(1, Math.min(MAX_GAME_LEVEL, nextLevel));
       persist((prev) => {
         const curr = prev.levels[game.id] ?? 1;
         if (clamped <= curr) return prev;

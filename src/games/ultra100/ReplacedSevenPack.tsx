@@ -10,11 +10,13 @@ import {
   fitViewport,
   getSurfacePattern,
   JuiceFX,
+  effStage,
 } from '../../game/realEngine';
 import { GameRuntimeProps } from '../../hub/types';
 
 // ================= #9 CYBER DRONE RACE (FPV 3D GATE WEAVING) =================
-const CyberDroneRaceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const CyberDroneRaceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -31,7 +33,7 @@ const CyberDroneRaceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let dx = 0, dy = 0, tx = 0, ty = 0, score = 0, hp = 3, spawnT = 0.25, ended = false;
     const targetScore = 320 + level * 80;
@@ -75,7 +77,7 @@ const CyberDroneRaceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
             const err = Math.hypot(dx - g.gx, dy - g.gy);
             if (err < 0.42) {
               score += 75; fx.text(VW / 2, VH / 2 - 45, 'مرور متقن +75', '#34D399', 22); fx.ring(VW / 2, VH / 2, 160, '#34D399'); soundEngine.catchBall(3, 6);
-              if (score >= targetScore) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `اجتزت المرحلة ${level}!` }); }
+              if (score >= targetScore) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `اجتزت المرحلة ${rawLevel}!` }); }
             } else {
               hp--; fx.kickShake(14); fx.burst(VW / 2, VH / 2, '#EF4444', 20, 260, 0); soundEngine.explosion(0.7);
               if (hp <= 0) { ended = true; soundEngine.gameOver(); onFinishRef.current({ won: false, score, subtitle: 'تحطمت الطائرة المسيّرة' }); }
@@ -129,13 +131,14 @@ const CyberDroneRaceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#050A12]" />;
 };
 
 // ================= #22 SUBMARINE ABYSS (VOLUMETRIC SONAR & TORPEDOES) =================
-const SubmarineAbyssGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const SubmarineAbyssGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -152,7 +155,7 @@ const SubmarineAbyssGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let sy = VH / 2, ty = VH / 2, score = 0, hp = 3, fireT = 0, spawnT = 0.6, ended = false;
     const goal = 300 + level * 90;
@@ -195,7 +198,7 @@ const SubmarineAbyssGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
               score += f.kind === 'squid' ? 75 : 40;
               fx.burst(f.x, f.y, '#F97316', 18, 250, 0); fx.ring(f.x, f.y, 58, '#38BDF8'); soundEngine.explosion(0.6);
               foes.splice(j, 1); hit = true; onScoreRef.current(score);
-              if (score >= goal) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `أتممت مهمة الأعماق ${level}!` }); }
+              if (score >= goal) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `أتممت مهمة الأعماق ${rawLevel}!` }); }
               break;
             }
           }
@@ -208,7 +211,7 @@ const SubmarineAbyssGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
             if (f.kind === 'pearl') {
               score += 65; fx.burst(f.x, f.y, '#E5C17B', 14, 200, 0); soundEngine.catchBall(2, 6);
               onScoreRef.current(score);
-              if (score >= goal) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `أتممت مهمة الأعماق ${level}!` }); }
+              if (score >= goal) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `أتممت مهمة الأعماق ${rawLevel}!` }); }
             } else {
               hp--; fx.kickShake(14); fx.burst(f.x, f.y, '#EF4444', 20, 260, 0); soundEngine.explosion(0.75);
               if (hp <= 0) { ended = true; soundEngine.gameOver(); onFinishRef.current({ won: false, score, subtitle: 'تحطمت الغواصة في الأعماق' }); }
@@ -258,13 +261,14 @@ const SubmarineAbyssGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#02121F]" />;
 };
 
 // ================= #32 VOLCANO HELI RESCUE (MAGMA WINCH RESCUE) =================
-const VolcanoHeliRescueGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const VolcanoHeliRescueGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -281,7 +285,7 @@ const VolcanoHeliRescueGame: React.FC<GameRuntimeProps> = ({ resetSignal, diffic
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let hx = VW / 2, hy = 180, tx = hx, ty = hy, score = 0, hp = 3, saved = 0, need = 4 + Math.floor(level / 2), spawnT = 0.7, ended = false;
     let survivor = { x: 140 + Math.random() * (VW - 280), y: VH - 108 };
@@ -320,7 +324,7 @@ const VolcanoHeliRescueGame: React.FC<GameRuntimeProps> = ({ resetSignal, diffic
           saved++; score += 120; onScoreRef.current(score);
           fx.burst(survivor.x, survivor.y, '#34D399', 18, 220, 0); fx.text(hx, hy - 44, `إنقاذ ${saved}/${need}!`, '#34D399', 20); soundEngine.catchBall(3, 6);
           survivor = { x: 80 + Math.random() * (VW - 160), y: VH - 108 };
-          if (saved >= need) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `أنقذت الجميع في المرحلة ${level}!` }); }
+          if (saved >= need) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score, subtitle: `أنقذت الجميع في المرحلة ${rawLevel}!` }); }
         }
         fx.step(dt);
       }
@@ -359,13 +363,14 @@ const VolcanoHeliRescueGame: React.FC<GameRuntimeProps> = ({ resetSignal, diffic
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onDownSteer); window.removeEventListener('pointermove', steer); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#1B0605]" />;
 };
 
 // ================= #33 HOVERBOARD SKY (MAGNETIC RAIL GRINDING) =================
-const HoverboardSkyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const HoverboardSkyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -382,7 +387,7 @@ const HoverboardSkyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     const railsX = [125, VW / 2, VW - 125];
     let rail = 1, px = railsX[1], score = 0, hp = 3, invuln = 0, spawnT = 0.55, scroll = 0, ended = false;
@@ -433,7 +438,7 @@ const HoverboardSkyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
           }
         }
         onScoreRef.current(Math.round(score));
-        if (score >= goal) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score: Math.round(score), subtitle: `أكملت مسار المرحلة ${level}!` }); }
+        if (score >= goal) { ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score: Math.round(score), subtitle: `أكملت مسار المرحلة ${rawLevel}!` }); }
         fx.step(dt);
       }
 
@@ -479,13 +484,14 @@ const HoverboardSkyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#0F172A]" />;
 };
 
 // ================= #43 SNOOKER MASTER (TOURNAMENT MAHOGANY TABLE) =================
-const SnookerMasterGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const SnookerMasterGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -597,13 +603,14 @@ const SnookerMasterGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#1B100A]" />;
 };
 
 // ================= #45 ARCHERY WIND PRO (OLYMPIC WIND & GRAVITY RANGE) =================
-const ArcheryWindProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const ArcheryWindProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -694,13 +701,14 @@ const ArcheryWindProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#0C4A6E]" />;
 };
 
 // ================= #47 FREE THROW ARENA (STADIUM 3-POINT SHOOTOUT) =================
-const FreeThrowArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const FreeThrowArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -781,7 +789,7 @@ const FreeThrowArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#102138]" />;
 };

@@ -9,11 +9,13 @@ import {
   fitViewport,
   getSurfacePattern,
   JuiceFX,
+  effStage,
 } from '../../game/realEngine';
 import { GameRuntimeProps } from '../../hub/types';
 
 // ================= #87 CYCLING SPRINT (VELODROME CADENCE) =================
-const CyclingSprintGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const CyclingSprintGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -30,7 +32,7 @@ const CyclingSprintGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let dist = 0, rival = 0, speed = 0, ended = false, goal = 400 + level * 60;
     const pedal = () => { if (!ended) { soundEngine.unlock(); speed = Math.min(240, speed + 38); soundEngine.woodTap(0.7); } };
@@ -66,13 +68,14 @@ const CyclingSprintGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', pedal); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#1B120B]" />;
 };
 
 // ================= #88 ROWING REGATTA (TWIN-OAR RHYTHM) =================
-const RowingRegattaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const RowingRegattaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -89,7 +92,7 @@ const RowingRegattaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let dist = 0, rival = 0, spd = 0, lastSide = -1, ended = false, goal = 420 + level * 70;
     const toArena = (x: number, y: number) => { const r = canvas.getBoundingClientRect(); return { x: (x - r.left - vp.ox) / vp.scale, y: (y - r.top - vp.oy) / vp.scale }; };
@@ -128,13 +131,14 @@ const RowingRegattaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#082F49]" />;
 };
 
 // ================= #89 FENCING DUEL (OLYMPIC LUNGE & PARRY) =================
-const FencingDuelGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const FencingDuelGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const actionRef = useRef<'lunge' | 'parry' | null>(null);
   const onScoreRef = useRef(onScoreChange);
@@ -152,7 +156,7 @@ const FencingDuelGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let pScore = 0, aScore = 0, aiState: 'idle' | 'telegraph' | 'attack' = 'idle', aiT = 1.4, parryT = 0, lungeT = 0, ended = false;
     let last = performance.now(), raf = 0;
@@ -199,7 +203,7 @@ const FencingDuelGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-[#07111A]">
@@ -213,7 +217,8 @@ const FencingDuelGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
 };
 
 // ================= #90 WEIGHT LIFT PRO (BARBELL BALANCE & PRESS) =================
-const WeightLiftProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const WeightLiftProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -230,7 +235,7 @@ const WeightLiftProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let tilt = 0, height = 0, hold = 0, weight = 120 + level * 20, ended = false;
     const toArena = (x: number, y: number) => { const r = canvas.getBoundingClientRect(); return { x: (x - r.left - vp.ox) / vp.scale, y: (y - r.top - vp.oy) / vp.scale }; };
@@ -271,13 +276,14 @@ const WeightLiftProGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#0F172A]" />;
 };
 
 // ================= #91 DISC THROW (SPIN & RELEASE STADIUM) =================
-const DiscThrowGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const DiscThrowGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -330,13 +336,14 @@ const DiscThrowGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, le
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#0284C7]" />;
 };
 
 // ================= #92 WATER POLO STRIKE (SWIMMING GOALIE) =================
-const WaterPoloStrikeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const WaterPoloStrikeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -353,7 +360,7 @@ const WaterPoloStrikeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficul
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let gx = VW / 2, gvx = 180 * df.ai, shots = 7, score = 0, ended = false;
     let ball: { x: number; y: number; tx: number; t: number; active: boolean } | null = null;
@@ -395,13 +402,14 @@ const WaterPoloStrikeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficul
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#0369A1]" />;
 };
 
 // ================= #93 DARTBOARD 301 (PRECISION CROSSHAIR THROW) =================
-const Dartboard301Game: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level = 1, onScoreChange, onFinish }) => {
+const Dartboard301Game: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, level: rawLevel = 1, onScoreChange, onFinish }) => {
+  const level = Math.round(effStage(rawLevel));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScoreRef = useRef(onScoreChange);
   const onFinishRef = useRef(onFinish);
@@ -418,7 +426,7 @@ const Dartboard301Game: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
     const onResize = () => { vp = fitViewport(canvas, VW, VH); };
     window.addEventListener('resize', onResize);
 
-    const df = diffFactor(difficulty, level);
+    const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     let cx = VW / 2, cy = VH / 2, t = 0, score = 0, darts = 6, ended = false;
     const hits: Array<{ x: number; y: number }> = [];
@@ -458,7 +466,7 @@ const Dartboard301Game: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', throwDart); };
-  }, [resetSignal, difficulty, level]);
+  }, [resetSignal, difficulty, rawLevel]);
 
   return <canvas ref={canvasRef} className="block h-full w-full touch-none bg-[#1B120B]" />;
 };

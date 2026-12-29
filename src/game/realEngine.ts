@@ -32,18 +32,32 @@ export function fitViewport(canvas: HTMLCanvasElement, vw: number, vh: number): 
   return { scale, ox: (w - vw * scale) * 0.5, oy: (h - vh * scale) * 0.5, dpr, w, h };
 }
 
+export const MAX_GAME_LEVEL = 500;
+
+export function clampStage(stage = 1): number {
+  return Math.max(1, Math.min(MAX_GAME_LEVEL, Math.floor(stage) || 1));
+}
+
+// Smoothly maps stage 1..500 onto balanced difficulty tier 1..10
+export function effStage(stage = 1): number {
+  const s = clampStage(stage);
+  if (s <= 1) return 1;
+  return 1 + (9 * Math.log1p((s - 1) * 0.04)) / Math.log1p((MAX_GAME_LEVEL - 1) * 0.04);
+}
+
 export function diffFactor(d: Difficulty, stage = 1): { speed: number; ai: number; mult: number; tight: number } {
-  const s = Math.max(1, Math.min(10, stage));
-  const stSpd = 1 + (s - 1) * 0.08;
-  const stAi = 1 + (s - 1) * 0.07;
-  if (d === 'pro') return { speed: 1.38 * stSpd, ai: 1.45 * stAi, mult: 2 + (s - 1) * 0.2, tight: Math.max(0.55, 0.78 - (s - 1) * 0.02) };
-  if (d === 'hard') return { speed: 1.18 * stSpd, ai: 1.22 * stAi, mult: 1.5 + (s - 1) * 0.15, tight: Math.max(0.62, 0.89 - (s - 1) * 0.02) };
-  return { speed: stSpd, ai: stAi, mult: 1 + (s - 1) * 0.1, tight: Math.max(0.68, 1 - (s - 1) * 0.02) };
+  const s = effStage(stage);
+  const raw = clampStage(stage);
+  const stSpd = 1 + (s - 1) * 0.085;
+  const stAi = 1 + (s - 1) * 0.075;
+  const scoreBoost = (raw - 1) * 0.008;
+  if (d === 'pro') return { speed: 1.35 * stSpd, ai: 1.4 * stAi, mult: 2 + scoreBoost, tight: Math.max(0.56, 0.78 - (s - 1) * 0.02) };
+  if (d === 'hard') return { speed: 1.16 * stSpd, ai: 1.2 * stAi, mult: 1.5 + scoreBoost, tight: Math.max(0.62, 0.89 - (s - 1) * 0.02) };
+  return { speed: stSpd, ai: stAi, mult: 1 + scoreBoost, tight: Math.max(0.68, 1 - (s - 1) * 0.02) };
 }
 
 export function stageSpeedScale(stage?: number): number {
-  const s = Math.max(1, Math.min(10, stage ?? 1));
-  return 1 + (s - 1) * 0.085;
+  return 1 + (effStage(stage ?? 1) - 1) * 0.09;
 }
 
 // Engine v2.0 Anti-Stick Physics Solver: prevents pucks/balls from ever sticking in corners or under paddles
