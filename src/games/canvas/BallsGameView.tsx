@@ -82,7 +82,7 @@ export const BallsGameView: React.FC<GameRuntimeProps> = ({
       onPointerCancel={() => engineRef.current?.setGateHeld(false)}
       onPointerLeave={() => engineRef.current?.setGateHeld(false)}
     >
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas ref={canvasRef} className="block h-full w-full touch-none" />
     </div>
   );
 };

@@ -367,7 +367,7 @@ export const ActionCanvasGames: React.FC<GameRuntimeProps> = ({
 
   return (
     <div className="h-full w-full touch-none select-none">
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas ref={canvasRef} className="block h-full w-full touch-none" />
     </div>
   );
 };

@@ -275,7 +275,7 @@ const PenaltyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
         </div>
       )}
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
     </div>
   );
@@ -433,7 +433,7 @@ const ArcheryGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
     };
   }, [resetSignal, difficulty]);
 
-  return <div className="h-full w-full touch-none select-none"><canvas ref={canvasRef} className="block h-full w-full" /></div>;
+  return <div className="h-full w-full touch-none select-none"><canvas ref={canvasRef} className="block h-full w-full touch-none" /></div>;
 };
 
 // ================= 46. BASKETBALL ARC =================
@@ -605,7 +605,7 @@ const BasketballGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, o
     };
   }, [resetSignal, difficulty]);
 
-  return <div className="h-full w-full touch-none select-none"><canvas ref={canvasRef} className="block h-full w-full" /></div>;
+  return <div className="h-full w-full touch-none select-none"><canvas ref={canvasRef} className="block h-full w-full touch-none" /></div>;
 };
 
 export const SportsFieldGames: React.FC<GameRuntimeProps> = (props) => {

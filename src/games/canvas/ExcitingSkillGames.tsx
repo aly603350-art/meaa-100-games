@@ -173,11 +173,11 @@ export const ExcitingSkillGames: React.FC<GameRuntimeProps> = ({
         const role: 'p1' | 'p2' = twoPlayer && pt.y < VH / 2 ? 'p2' : 'p1';
         ptrRole.set(e.pointerId, role);
         if (role === 'p2') {
-          ax = Math.max(44, Math.min(VW - 44, pt.x));
-          ay = Math.max(48, Math.min(VH / 2 - 34, pt.y));
+          ax = Math.max(66, Math.min(VW - 66, pt.x));
+          ay = Math.max(70, Math.min(VH / 2 - 34, pt.y));
         } else {
-          px = Math.max(44, Math.min(VW - 44, pt.x));
-          py = Math.max(VH / 2 + 34, Math.min(VH - 48, pt.y));
+          px = Math.max(66, Math.min(VW - 66, pt.x));
+          py = Math.max(VH / 2 + 34, Math.min(VH - 70, pt.y));
         }
       };
       const onPM = (e: PointerEvent) => {
@@ -185,11 +185,11 @@ export const ExcitingSkillGames: React.FC<GameRuntimeProps> = ({
         if (!role && e.pointerType !== 'mouse') return;
         const pt = toWorld(e.clientX, e.clientY);
         if (role === 'p2' || (!role && twoPlayer && pt.y < VH / 2)) {
-          ax = Math.max(44, Math.min(VW - 44, pt.x));
-          ay = Math.max(48, Math.min(VH / 2 - 34, pt.y));
+          ax = Math.max(66, Math.min(VW - 66, pt.x));
+          ay = Math.max(70, Math.min(VH / 2 - 34, pt.y));
         } else {
-          px = Math.max(44, Math.min(VW - 44, pt.x));
-          py = Math.max(VH / 2 + 34, Math.min(VH - 48, pt.y));
+          px = Math.max(66, Math.min(VW - 66, pt.x));
+          py = Math.max(VH / 2 + 34, Math.min(VH - 70, pt.y));
         }
       };
       const onPU = (e: PointerEvent) => ptrRole.delete(e.pointerId);
@@ -220,9 +220,9 @@ export const ExcitingSkillGames: React.FC<GameRuntimeProps> = ({
 
         if (!ended) {
           if (!twoPlayer) {
-            const tAx = Math.max(54, Math.min(VW - 54, ky < VH / 2 ? kx : VW / 2 + Math.sin(now * 0.002) * 45));
+            const tAx = Math.max(68, Math.min(VW - 68, ky < VH / 2 ? kx : VW / 2 + Math.sin(now * 0.002) * 45));
             ax += (tAx - ax) * Math.min(1, dt * 5.8 * df.ai);
-            ay += ((ky < VH / 2 - 30 ? Math.min(276, Math.max(56, ky - 26)) : 118) - ay) * Math.min(1, dt * 4.8 * df.ai);
+            ay += ((ky < VH / 2 - 30 ? Math.min(276, Math.max(72, ky - 26)) : 122) - ay) * Math.min(1, dt * 4.8 * df.ai);
           }
           pvx = Math.max(-900, Math.min(900, (px - opx) / dt));
           pvy = Math.max(-900, Math.min(900, (py - opy) / dt));
@@ -230,14 +230,25 @@ export const ExcitingSkillGames: React.FC<GameRuntimeProps> = ({
           avy = Math.max(-900, Math.min(900, (ay - oay) / dt));
 
           kx += kvx * dt; ky += kvy * dt;
-          kvx *= Math.pow(0.84, dt); kvy *= Math.pow(0.84, dt);
-          if (Math.hypot(kvx, kvy) > 220) {
+          kvx *= Math.pow(0.88, dt); kvy *= Math.pow(0.88, dt);
+          // Anti-stick minimum speed & rounded corner deflection
+          const puckSpd = Math.hypot(kvx, kvy);
+          const nearCorner = (kx < 88 || kx > VW - 88) && (ky < 92 || ky > VH - 92);
+          if (nearCorner) {
+            const dxC = VW / 2 - kx; const dyC = VH / 2 - ky; const dC = Math.hypot(dxC, dyC) || 1;
+            if (puckSpd < 210) { kvx += (dxC / dC) * 290; kvy += (dyC / dC) * 290; }
+            else { kvx += (dxC / dC) * 58; kvy += (dyC / dC) * 58; }
+          } else if (puckSpd < 80) {
+            const dxC = VW / 2 - kx; const dyC = VH / 2 - ky; const dC = Math.hypot(dxC, dyC) || 1;
+            kvx += (dxC / dC) * 90 * dt; kvy += (dyC / dC) * 90 * dt;
+          }
+          if (puckSpd > 220) {
             puckTrail.push({ x: kx, y: ky });
             if (puckTrail.length > 9) puckTrail.shift();
           } else if (puckTrail.length > 0) puckTrail.shift();
 
-          if (kx < 30) { kx = 30; kvx = Math.abs(kvx) * 0.94; soundEngine.clink(0.45); fx.burst(20, ky, '#38BDF8', 4, 90, 0); }
-          if (kx > VW - 30) { kx = VW - 30; kvx = -Math.abs(kvx) * 0.94; soundEngine.clink(0.45); fx.burst(VW - 20, ky, '#38BDF8', 4, 90, 0); }
+          if (kx < 30) { kx = 31; kvx = Math.max(Math.abs(kvx) * 0.96, 130); soundEngine.clink(0.45); fx.burst(20, ky, '#38BDF8', 4, 90, 0); }
+          if (kx > VW - 30) { kx = VW - 31; kvx = -Math.max(Math.abs(kvx) * 0.96, 130); soundEngine.clink(0.45); fx.burst(VW - 20, ky, '#38BDF8', 4, 90, 0); }
           const inGoal = Math.abs(kx - VW / 2) < goalW / 2;
           if (ky < 30) {
             if (inGoal) {
@@ -245,7 +256,7 @@ export const ExcitingSkillGames: React.FC<GameRuntimeProps> = ({
               fx.burst(kx, 24, '#34D399', 24, 250, 60);
               fx.text(VW / 2, VH / 2, 'هدف للأزرق! ⚡', '#34D399', 28);
               if (score >= 5) finish(true, `فاز الأزرق ${score} - ${aiScore} 🏆`); else resetPuck(1);
-            } else { ky = 30; kvy = Math.abs(kvy) * 0.94; soundEngine.clink(0.4); }
+            } else { ky = 31; kvy = Math.max(Math.abs(kvy) * 0.96, 130); soundEngine.clink(0.4); }
           }
           if (ky > VH - 30) {
             if (inGoal) {
@@ -253,10 +264,13 @@ export const ExcitingSkillGames: React.FC<GameRuntimeProps> = ({
               fx.burst(kx, VH - 24, '#E05A47', 24, 250, 60);
               fx.text(VW / 2, VH / 2, 'هدف للأحمر! ⚡', '#FCA5A5', 28);
               if (aiScore >= 5) finish(false, twoPlayer ? `فاز الأحمر ${aiScore} - ${score} 🏆` : `خسرت ${score} - ${aiScore}`); else resetPuck(-1);
-            } else { ky = VH - 30; kvy = -Math.abs(kvy) * 0.94; soundEngine.clink(0.4); }
+            } else { ky = VH - 31; kvy = -Math.max(Math.abs(kvy) * 0.96, 130); soundEngine.clink(0.4); }
           }
           collideMallet(px, py, pvx, pvy, 28);
           collideMallet(ax, ay, avx, avy, 28);
+          // Second clamp after mallet impulse so puck can never tunnel out of table
+          kx = Math.max(30, Math.min(VW - 30, kx));
+          ky = inGoal ? ky : Math.max(30, Math.min(VH - 30, ky));
         }
 
         fx.step(dt); const sh = fx.shakeOffset();
@@ -449,7 +463,7 @@ export const ExcitingSkillGames: React.FC<GameRuntimeProps> = ({
         </div>
       )}
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
     </div>
   );

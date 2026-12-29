@@ -18,5 +18,5 @@
   <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="6" stroke-opacity="0.45"/>
   <path d="M256 122 L366 168 L348 310 C340 364 302 396 256 414 C210 396 172 364 164 310 L146 168 Z" fill="url(#emerald)" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
   <path d="M188 228 L212 178 L256 212 L300 178 L324 228 Z" fill="url(#gold)"/>
-  <text x="256" y="324" text-anchor="middle" font-family="Cairo, Tajawal, system-ui, sans-serif" font-size="68" font-weight="800" fill="#FFF7E2">العراب</text>
+  <text x="256" y="324" text-anchor="middle" font-family="Cairo, Tajawal, system-ui, sans-serif" font-size="50" font-weight="800" fill="#FFF7E2">لودو العراق</text>
 </svg>

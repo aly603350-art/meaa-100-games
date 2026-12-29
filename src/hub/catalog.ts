@@ -7,13 +7,13 @@ export const DIFFICULTY_META: Record<Difficulty, { label: string; badge: string;
 };
 
 export const CATEGORIES: CategoryMeta[] = [
-  { id: 'all', label: 'الكل (58)', accent: '#E5C17B' },
-  { id: 'action', label: 'أكشن وقتال (27)', accent: '#E05A47' },
-  { id: 'sports', label: 'رياضة وواقعية (16)', accent: '#10B981' },
+  { id: 'all', label: 'الكل (100)', accent: '#E5C17B' },
+  { id: 'action', label: 'أكشن وقتال (37)', accent: '#E05A47' },
+  { id: 'sports', label: 'رياضة وواقعية (30)', accent: '#10B981' },
   { id: 'multiplayer', label: 'جماعية (2–4)', accent: '#F472B6' },
-  { id: 'skill', label: 'مهارة وسرعة (9)', accent: '#38BDF8' },
-  { id: 'classic', label: 'كلاسيكيات (5)', accent: '#F59E0B' },
-  { id: 'puzzle', label: 'ذاكرة (1)', accent: '#A78BFA' },
+  { id: 'skill', label: 'مهارة وسرعة (20)', accent: '#38BDF8' },
+  { id: 'puzzle', label: 'ألغاز وذاكرة (7)', accent: '#A78BFA' },
+  { id: 'classic', label: 'كلاسيكيات (6)', accent: '#F59E0B' },
   { id: 'favorites', label: 'المفضلة', accent: '#F472B6' },
 ];
 
@@ -26,7 +26,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   classic: 'كلاسيكيات',
 };
 
-// EXACTLY 50 completely unique games — ZERO duplicates, each with its own engine & clear Arabic goal!
+// EXACTLY 100 completely unique games — ZERO duplicates, each with its own engine, 10 stages & clear Arabic goal!
 export const GAMES_CATALOG: GameDef[] = [
   // ================= NEW ULTRA-REALISTIC SPORTS & MULTIPLAYER (1–10 Featured First? Keep logical IDs 41–50 or showcase featured row!) =================
   // Keeping IDs 1–40 intact so saved user scores remain valid, and adding 41–50 as the flagship realistic games!
@@ -63,10 +63,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'حرك المؤشر أو الأسهم يمين/يسار', scoreLabel: 'النقاط', players: '1',
   },
   {
-    id: 6, title: 'مطاردة الشرطة', subtitle: 'هروب ليلي مثير من دوريات الشرطة بين الحواجز والمسامير',
-    goal: 'اجمع حقائب المال وتفادَ حواجز الشرطة والمسامير لإفلات السيارة',
+    id: 6, title: 'مطاردة الشرطة 360°', subtitle: 'انزلق بحرية في ساحة المدينة واجعل الدوريات تصطدم ببعضها',
+    goal: 'درفت في كل الاتجاهات حول الأعمدة لتدمير سيارات الشرطة بضربات متسلسلة',
     category: 'action', engine: 'policeChase', accent: '#38BDF8', symbol: '🚓',
-    hint: 'اسحب يميناً ويساراً للمراوغة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    hint: 'اسحب في أي اتجاه داخل الساحة للانزلاق', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 7, title: 'شاحنات الوحش', subtitle: 'ساحة سحق السيارات والنيران بشاحنة عملاقة تقفز عالياً',
@@ -81,10 +81,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اسحب يميناً ويساراً لتحديد المسار', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
-    id: 9, title: 'القناص المحترف', subtitle: 'منظار قناص تكتيكي فوق الأسطح مع براميل متفجرة وأهداف متحركة',
-    goal: 'أصب الأعداء والبراميل الحمراء بدقة وتجنب إصابة الرهينة الزرقاء',
-    category: 'action', engine: 'sniperElite', accent: '#E05A47', symbol: '🎯',
-    hint: 'حرّك المنظار وانقر لإطلاق النار', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 9, title: 'سباق الدرون FPV ثلاثي الأبعاد', subtitle: 'تحليق فائق السرعة داخل بوابات نيون متقاربة بمنظور واقعي',
+    goal: 'مرّر الدرون عبر البوابات الضوئية وتفادَ العوائق الكهربائية لتصل للخط النهائي',
+    category: 'action', engine: 'cyberDroneRace', accent: '#38BDF8', symbol: '🛸',
+    hint: 'اسحب للتوجيه الحر داخل المنظور ثلاثي الأبعاد', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 10, title: 'صائد الكنوز', subtitle: 'التقط الذهب والزمرد وتفادَ القنابل في وضع الحماس',
@@ -113,16 +113,16 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'حرك المؤشر/اللمس أو الأسهم يمين/يسار', scoreLabel: 'الارتفاع', players: '1',
   },
   {
-    id: 14, title: 'حرب الآليين', subtitle: 'آلي فولاذي مدرع يواجه أسراب الطائرات والزعماء بوابل صواريخ',
-    goal: 'دمّر الدرونز والزعماء المدرعين واستخدم وابل الصواريخ في اللحظة الحاسمة',
+    id: 14, title: 'حرب الآليين 360°', subtitle: 'معركة بقاء حرة حول الأعمدة الفولاذية ضد أسراب الدرونز من كل جهة',
+    goal: 'تحرك في جميع الاتجاهات وأطلق موجة صواريخ 360° عند المحاصرة',
     category: 'action', engine: 'mechArena', accent: '#38BDF8', symbol: '🤖',
-    hint: 'اسحب لتحريك الآلي واضغط وابل الصواريخ', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    hint: 'اسحب في أي مكان للتحرك · تصويب تلقائي 360°', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
-    id: 15, title: 'سباق المسارات', subtitle: 'راوغ السيارات بسرعة عالية واجمع عملات النيترو',
-    goal: 'غيّر مسارك لتفادي السيارات القادمة وجمع العملات لتسريع نتيجتك',
-    category: 'skill', engine: 'laneRace', accent: '#38BDF8', symbol: '⫶',
-    hint: 'انقر المسار أو الأسهم يمين/يسار', scoreLabel: 'المسافة', players: '1',
+    id: 15, title: 'نفق الدرون ثلاثي الأبعاد', subtitle: 'حلّق داخل نفق ليزر دوار واعبر الفتحات الخضراء المضيئة',
+    goal: 'حرّك طائرتك حول الحافة الدائرية لتفادي جدران الليزر المقتربة',
+    category: 'skill', engine: 'droneTunnel', accent: '#38BDF8', symbol: '🌀',
+    hint: 'اسحب دائرياً حول مركز النفق للتوجيه', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 16, title: 'سيف النينجا', subtitle: 'مواجهة سريعة تحت ضوء القمر مع قطع الأعداء وصد الشوريكين',
@@ -143,10 +143,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اسحب المدفع أو الأسهم · إطلاق تلقائي', scoreLabel: 'النقاط', players: '1',
   },
   {
-    id: 19, title: 'تنس الطاولة', subtitle: 'مباراة سريعة أول من يصل لـ 7 نقاط',
-    goal: 'اردد الكرة بزوايا ذكية لتجاوز مضرب الخصم وتسجيل 7 نقاط',
-    category: 'skill', engine: 'pong', accent: '#38BDF8', symbol: '│',
-    hint: 'اسحب المضرب أو الأسهم', scoreLabel: 'النقاط', players: '1-2',
+    id: 19, title: 'مواجهة المصدّات النيون', subtitle: 'حلبة بينبول مزدوجة بـ3 مصدات مضيئة وارتداد فائق السرعة',
+    goal: 'استغل المصدّات النيون في المنتصف لإرباك خصمك وتسجيل 7 أهداف',
+    category: 'skill', engine: 'pong', accent: '#38BDF8', symbol: '⚡',
+    hint: 'اسحب المضرب · مضاد لالتصاق الكرة', scoreLabel: 'النقاط', players: '1-2', isRealistic: true,
   },
   {
     id: 20, title: 'معركة القراصنة', subtitle: 'سفينة شراعية تطلق مدافعها لإغراق أسطول الأعداء في المحيط',
@@ -163,10 +163,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اضغط بسرعة فوق كل هدف قبل نفاد وقته', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
-    id: 22, title: 'ساحة المصارع الروماني', subtitle: 'قتال ملحمي بالدرع والسيف وسط رمال الكولوسيوم الذهبية',
-    goal: 'هاجم المحاربين المندفعين بضربات السيف الدوارة واصمد داخل الساحة',
-    category: 'action', engine: 'gladiatorArena', accent: '#E5C17B', symbol: '🛡',
-    hint: 'اسحب للحركة وانقر لضربة السيف', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 22, title: 'غواصة الأعماق النووية', subtitle: 'استكشاف خندق المحيط بكشاف سونار وتدمير الألغام والغواصات المعادية',
+    goal: 'أطلق الطوربيدات بدقة واجمع الصناديق الذهبية مع مراقبة الأكسجين والعمق',
+    category: 'action', engine: 'submarineAbyss', accent: '#0EA5E9', symbol: '🌊',
+    hint: 'اسحب لقيادة الغواصة · انقر لإطلاق طوربيد', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 23, title: 'دريفت الشوارع GT', subtitle: 'سباق انزلاق ليلي واقعي بآثار إطارات ونيترو وتجاوز منافسين',
@@ -225,16 +225,16 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اسحب لتوجيه القرش داخل الماء', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
-    id: 32, title: 'رحلة التنين', subtitle: 'تنين بركاني يطير وينفث كرات النار ضد تنانين الجليد والصخور',
-    goal: 'اعبر الحلقات الذهبية وأحرق تنانين الجليد بكرات النار',
-    category: 'action', engine: 'dragonFlight', accent: '#F97316', symbol: '🐉',
-    hint: 'اسحب للارتفاع والانخفاض · زر نفث النار', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 32, title: 'إنقاذ البركان الجوي', subtitle: 'مروحية إنقاذ وسط الرماد والحمم لإجلاء الناجين وتفادي الصخور المنصهرة',
+    goal: 'اربط الناجين بالحبل الجوي وأوصلهم للمنصة الآمنة قبل نفاد الوقود',
+    category: 'action', engine: 'volcanoHeliRescue', accent: '#F97316', symbol: '🚁',
+    hint: 'اسحب للتحليق وتثبيت التوازن فوق الناجين', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
-    id: 33, title: 'باركور الأسطح', subtitle: 'جري بهلواني فوق أسطح المدينة مع قفز مزدوج وانزلاق سريع',
-    goal: 'اقفز فوق المكيفات وانزلق تحت اللافتات واجمع العملات الذهبية',
-    category: 'skill', engine: 'parkourRun', accent: '#EA580C', symbol: '🏃',
-    hint: 'زر القفز المزدوج وزر الانزلاق بالأسفل', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 33, title: 'تزلج السماء المغناطيسي', subtitle: 'لوح طائر سريع فوق قضبان معلقة في الغيوم مع قفز وحركات بهلوانية',
+    goal: 'انتقل بين المسارات المغناطيسية واجمع خلايا الطاقة وتفادَ الفجوات',
+    category: 'skill', engine: 'hoverboardSky', accent: '#22D3EE', symbol: '🛹',
+    hint: 'انقر واسحب يميناً أو يساراً وللأعلى للقفز', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 34, title: 'القفز المظلي', subtitle: 'هبوط جوي مثير وسط الحلقات الذهبية والسحب الرعدية',
@@ -295,10 +295,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اسحب للأعلى بالاتجاه والسرعة المطلوبة', scoreLabel: 'الأهداف', players: '1-2', isNew: true, isRealistic: true,
   },
   {
-    id: 43, title: 'البولينج الذهبي', subtitle: 'مسار خشبي مصقول و10 قوارير بفيزياء ارتطام حقيقية',
-    goal: 'اسقط جميع القوارير العشرة في رمية واحدة (سترايك) أو رميتين (سبير)',
-    category: 'sports', engine: 'bowling', accent: '#E5C17B', symbol: '🎳',
-    hint: 'اسحب للأعلى مع ميل بسيط لمنحنى الكرة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 43, title: 'سنوكر الطاولة الملكية', subtitle: 'طاولة جوخ زمردية احترافية بفيزياء دوران دقيقة وكرات ملونة متسلسلة',
+    goal: 'أسقط الكرات الحمراء ثم الملونة بالترتيب داخل الجيوب الستة لتجميع أعلى رصيد',
+    category: 'sports', engine: 'snookerMaster', accent: '#10B981', symbol: '🎱',
+    hint: 'اسحب بالعكس من الكرة البيضاء للتصويب والقوة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 44, title: 'ميني غولف الحقول', subtitle: '4 ملاعب عشبية برمال وحواجز ومصائد ماء واقعية',
@@ -307,10 +307,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اسحب بعكس اتجاه الضربة لتحديد القوة', scoreLabel: 'ضربات', lowerIsBetter: true, players: '1', isNew: true, isRealistic: true,
   },
   {
-    id: 45, title: 'بطولة الكاراتيه', subtitle: 'مواجهة فنون قتالية بين أزهار الكرز مع لكمات وركلات وصد',
-    goal: 'هاجم باللكمات والركلات القاضية واصدّ ضربات خصمك للفوز بالبطولة',
-    category: 'sports', engine: 'karateTournament', accent: '#E05A47', symbol: '🥋',
-    hint: 'استخدم أزرار اللكمة والصد والركلة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 45, title: 'قوس الرياح الأولمبي', subtitle: 'ميدان رماية خارجي مع حساب سرعة الرياح والجاذبية نحو الهدف الذهبي',
+    goal: 'اسحب الوتر وصحّح الزاوية حسب اتجاه الرياح لإصابة مركز الهدف 10',
+    category: 'sports', engine: 'archeryWindPro', accent: '#E5C17B', symbol: '🏹',
+    hint: 'اسحب للخلف للتصويب وأفلت لإطلاق السهم', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 46, title: 'كرة السلة', subtitle: 'قوس رمي فيزيائي مع ارتداد اللوح والشبكة المتحركة',
@@ -319,10 +319,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اسحب الكرة للأعلى نحو الحلقة لتحديد القوس', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
-    id: 47, title: 'مسابقة السحق الهوائي', subtitle: 'قفزات أسطورية نحو الحلقة لتنفيذ أقوى دانك في التوقيت الذهبي',
-    goal: 'اضغط في المنطقة الذهبية بالوسط لتحقيق السحق الأسطوري +100',
-    category: 'sports', engine: 'skyDunk', accent: '#F97316', symbol: '🔥',
-    hint: 'أوقف المؤشر داخل الخط الذهبي', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+    id: 47, title: 'رميات السلة الثلاثية', subtitle: 'تحدي تسديدات ثلاثية من زوايا متعددة قبل انتهاء ساعة الملعب',
+    goal: 'أدخل أكبر عدد من الكرات المتتالية عبر الحلقة لتفعيل كرة النار المضاعفة',
+    category: 'sports', engine: 'freeThrowArena', accent: '#F97316', symbol: '🏀',
+    hint: 'اسحب للأعلى بقوس متوازن نحو مركز الشبكة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
   {
     id: 48, title: 'حلبة الدبابات (2 لاعب)', subtitle: 'دبابات واقعية بآثار جنازير وصناديق ودروع وإطلاق سريع وليزر تصويب',
@@ -337,10 +337,10 @@ export const GAMES_CATALOG: GameDef[] = [
     hint: 'اختر ضد 3 بوت أو 2–4 لاعبين واضغط زاويتك', scoreLabel: 'الانتصارات', players: '2-4', isNew: true, isRealistic: true,
   },
   {
-    id: 50, title: 'حلبة الأبطال (2–4)', subtitle: 'معركة تصادم متفجرة داخل حلبة متقلصة حتى يسقط جميع الخصوم',
-    goal: 'اندفع نحو الخصوم لدفعهم خارج الحلبة المتقلصة والفوز بـ3 جولات',
-    category: 'action', engine: 'brawlArena', accent: '#38BDF8', symbol: '💥',
-    hint: 'اضغط زر الاندفاع لدفع الخصم خارج الدائرة', scoreLabel: 'الانتصارات', players: '2-4', isNew: true, isRealistic: true,
+    id: 50, title: 'سباق القنبلة (2–4)', subtitle: 'مرّر القنبلة الموقوتة للخصوم قبل انتهاء العد التنازلي داخل المتاهة',
+    goal: 'إذا كانت القنبلة معك المس أي خصم لتمريرها قبل أن تنفجر!',
+    category: 'action', engine: 'brawlArena', accent: '#F472B6', symbol: '💣',
+    hint: 'اسحب للتحرك واضغط زر الاندفاع السريع', scoreLabel: 'الجولات', players: '2-4', isNew: true, isRealistic: true,
   },
 
   // ================= 8 BRAND-NEW HIGH-GRAPHICS FEATURED GAMES (51–58) =================
@@ -391,5 +391,261 @@ export const GAMES_CATALOG: GameDef[] = [
     goal: 'اختر الخيار الأقرب لك وشاهد نسب التصويت أو شارك التصويت مع 2–4 أصدقاء',
     category: 'classic', engine: 'wouldYouRather', accent: '#F472B6', symbol: '؟',
     hint: 'اضغط أحد البطاقتين للاختيار والتصويت', scoreLabel: 'الجولات', players: '2-4', isNew: true, isRealistic: true,
+  },
+
+  // ================= 20 BRAND-NEW COMPLETELY DISTINCT GAMES (59–78) =================
+  {
+    id: 59, title: 'خطاف القفز الحر', subtitle: 'تأرجح بحبل الفولاذ بين الرافعات واجمع النجوم الزمردية',
+    goal: 'اضغط مطولاً للتعلق بأقرب رافعة وأفلت في الأعلى للانطلاق بعيداً',
+    category: 'action', engine: 'grapplingHook', accent: '#38BDF8', symbol: '🪝',
+    hint: 'اضغط مطولاً للتعلق · أفلت للطيران', scoreLabel: 'المسافة', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 60, title: 'إبطال القنابل', subtitle: 'اقطع الأسلاك الملونة بالترتيب الدقيق قبل نفاد المؤقت الرقمي',
+    goal: 'اقطع كل سلك وفق التسلسل الظاهر بالأعلى قبل انفجار الحقيبة',
+    category: 'puzzle', engine: 'bombSquad', accent: '#EF4444', symbol: '✂',
+    hint: 'انقر السلك المطابق للدائرة المضيئة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 61, title: 'انكسار الليزر', subtitle: 'دوّر المرايا الذهبية لتوجيه شعاع الليزر نحو المنشور الزمردي',
+    goal: 'انقر المربعات لتغيير اتجاه المرايا وإيصال الشعاع للهدف',
+    category: 'puzzle', engine: 'laserBounce', accent: '#34D399', symbol: '🔦',
+    hint: 'انقر المربع لتدوير المرآة ( / أو \\ )', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 62, title: 'برج القطار المدرع', subtitle: 'احمِ القطار المسرع باستخدام مدفع دوار بزاوية 360°',
+    goal: 'صوّب باللمس نحو المغيرين من الجانبين قبل اصطدامهم بالقطار',
+    category: 'action', engine: 'turretRail', accent: '#F59E0B', symbol: '🚂',
+    hint: 'حرّك إصبعك لتدوير البرج الرشاش', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 63, title: 'كرة الهدم العملاقة', subtitle: 'أرجح كرة الرافعة الفولاذية لتحطيم أبراج الطوب قبل انتهاء الوقت',
+    goal: 'انقر لدفع الكرة بقوة وإسقاط جميع قوالب البرج المتعددة',
+    category: 'action', engine: 'wreckingBall', accent: '#F97316', symbol: '🏗',
+    hint: 'انقر لزيادة زخم أرجحة الكرة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 64, title: 'الهروب من الحمم', subtitle: 'اقفز سريعاً بين الصخور البركانية للهروب من الحمم المتصاعدة',
+    goal: 'استمر بالصعود واستغل الصخور الذهبية للقفز الأعلى قبل أن تدركك الحمم',
+    category: 'skill', engine: 'lavaFloorEscape', accent: '#EF4444', symbol: '🌋',
+    hint: 'اسحب يميناً ويساراً للهبوط فوق المنصات', scoreLabel: 'الارتفاع', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 65, title: 'الدرع المداري', subtitle: 'درع بلازما يدور 360° لحماية كوكب الأرض من النيازك المشتعلة',
+    goal: 'وجّه الدرع الذهبي نحو كل نيزك قادم والتقط النيازك الذهبية',
+    category: 'action', engine: 'meteorShield', accent: '#38BDF8', symbol: '🛡',
+    hint: 'حرّك حول الكوكب لتدوير الدرع', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 66, title: 'حارس المرمى العملاق', subtitle: 'العب بدور حارس المرمى وتصدَّ لركلات الجزاء السريعة بيديك',
+    goal: 'اقرأ اتجاه التسديدة وحرّك القفازات لصد الكرة قبل دخولها الشباك',
+    category: 'sports', engine: 'penaltyKeeper', accent: '#F97316', symbol: '🧤',
+    hint: 'حرّك القفازين داخل المرمى بسرعة', scoreLabel: 'التصديات', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 67, title: 'فوسبول الطاولة (1–2)', subtitle: 'طاولة كرة قدم بقضبان فولاذية منزلقة وفيزياء مانعة للالتصاق',
+    goal: 'حرّك القضبان لصد الكرة وتسجيل 5 أهداف في مرمى خصمك',
+    category: 'sports', engine: 'tableFootball', accent: '#10B981', symbol: '⚽',
+    hint: 'اسحب لتحريك القضبان · يدعم لاعبين', scoreLabel: 'الأهداف', players: '1-2', isNew: true, isRealistic: true,
+  },
+  {
+    id: 68, title: 'ضربة الهوم ران', subtitle: 'اضرب الكرات المقوسة بمضرب البيسبول في اللحظة الذهبية',
+    goal: 'اضغط عند وصول الكرة داخل الحلقة الصفراء لتحقيق هوم ران +100',
+    category: 'sports', engine: 'baseballHomeRun', accent: '#E5C17B', symbol: '⚾',
+    hint: 'انقر للتأرجح في التوقيت المثالي', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 69, title: 'الضربة الطويلة للغولف', subtitle: 'أوقف عداد القوة لإرسال الكرة فوق البحيرة نحو العلم الأحمر',
+    goal: 'حقق أقرب مسافة من العلم الأحمر خلال 5 ضربات وتجنب الماء',
+    category: 'sports', engine: 'golfDrive', accent: '#34D399', symbol: '🏌',
+    hint: 'انقر لإيقاف العداد وإطلاق الكرة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 70, title: 'آلة اللكم الاحترافية', subtitle: 'سجّل أعلى رقم قوة على كيس الملاكمة الإلكتروني خلال 15 ثانية',
+    goal: 'انقر بسرعة متتالية لتسديد أقوى عدد من اللكمات المتفجرة',
+    category: 'sports', engine: 'boxingBag', accent: '#E05A47', symbol: '🥊',
+    hint: 'انقر بسرعة لرفع عداد القوة', scoreLabel: 'القوة', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 71, title: 'القفز الأولمبي للتزلج', subtitle: 'اقفز من المنحدر الجليدي ووازن زاويتك في الهواء للهبوط المثالي',
+    goal: 'اضغط للقفز ثم اضغط مطولاً لتعديل الميل والهبوط بسلام',
+    category: 'sports', engine: 'skiJump', accent: '#38BDF8', symbol: '🎿',
+    hint: 'انقر للانطلاق · اضغط مطولاً للتوازن', scoreLabel: 'الأمتار', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 72, title: 'الكيرلنغ الجليدي', subtitle: 'أطلق أحجار الغرانيت عبر الجليد لاصطياد مركز الدائرة الأولمبية',
+    goal: 'اسحب للخلف ثم أفلت لإدخال أحجارك في المركز الأحمر +100',
+    category: 'sports', engine: 'curlingIce', accent: '#E5C17B', symbol: '🥌',
+    hint: 'اسحب بعكس اتجاه الرمي وأفلت', scoreLabel: 'النقاط', players: '1-2', isNew: true, isRealistic: true,
+  },
+  {
+    id: 73, title: 'سلسلة الدومينو', subtitle: 'أطلق الكرة الفولاذية لإسقاط صفوف الدومينو الخشبية بتسلسل ممتع',
+    goal: 'انقر لتشغيل الكرة وإسقاط جميع قطع الدومينو الـ14',
+    category: 'skill', engine: 'dominoChain', accent: '#E5C17B', symbol: '🁢',
+    hint: 'انقر لإسقاط الصفوف', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 74, title: 'منجنيق الحصون', subtitle: 'اسحب المنجنيق وأطلق الصخور المشتعلة لهدم القلعة الحجرية',
+    goal: 'دمّر جميع الأحجار والتاج الذهبي باستخدام 5 صخور مشتعلة',
+    category: 'action', engine: 'castleSiege', accent: '#F97316', symbol: '🏰',
+    hint: 'اسحب للخلف للتصويب والقوة وأفلت', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 75, title: 'صيد الأسماك العميقة', subtitle: 'أطلق خطاف القارب بالتوقيت الصحيح لصيد الأسماك الذهبية النادرة',
+    goal: 'ارمِ الخطاف عندما يشير نحو الأسماك الكبيرة قبل نفاد الوقت',
+    category: 'skill', engine: 'fishingMaster', accent: '#0284C7', symbol: '🎣',
+    hint: 'انقر لإطلاق الخطاف وسحب الصيد', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 76, title: 'محوّل مسار القطارات', subtitle: 'وجّه القطارات الحمراء والزرقاء نحو محطاتها بتحويل المسار السريع',
+    goal: 'انقر لتبديل التحويلة وإرسال كل قطار نحو المحطة المطابقة للونه',
+    category: 'skill', engine: 'subwaySwitch', accent: '#38BDF8', symbol: '🚉',
+    hint: 'انقر الشاشة لتبديل المسار يمين/يسار', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 77, title: 'مبارزة الذاكرة (1–2)', subtitle: 'سباق سرعة مباشر للاعبين: اضغط فور تطابق الرمزين المضيئين',
+    goal: 'أول من يحقق 5 ضغطات صحيحة عند تطابق الرمزين يفوز!',
+    category: 'puzzle', engine: 'memoryDuel', accent: '#A78BFA', symbol: '⚡',
+    hint: 'لاعب 1 أسفل · لاعب 2 أعلى', scoreLabel: 'النقاط', players: '1-2', isNew: true, isRealistic: true,
+  },
+  {
+    id: 78, title: 'حرب الأعلام (2 لاعب)', subtitle: 'تسلّل حول الجدران لخطف علم خصمك والعودة به إلى قاعدتك',
+    goal: 'اخطف العلم الأحمر وأرجعه لقاعدتك الزرقاء 3 مرات للفوز',
+    category: 'action', engine: 'captureFlag', accent: '#E05A47', symbol: '⚑',
+    hint: 'اسحب للتحرك والالتفاف حول الجدران', scoreLabel: 'الأعلام', players: '1-2', isNew: true, isRealistic: true,
+  },
+
+  // ================= 22 BRAND-NEW ENGINE v3.0 ULTRA GAMES (79–100) =================
+  {
+    id: 79, title: 'متاهة الجاذبية المعدنية', subtitle: 'أمل اللوح الذهبي لتدحرج الكرة الفولاذية وتجنب الفجوات السوداء',
+    goal: 'وجّه الكرة عبر الممرات الضيقة إلى البوابة الخضراء بأمان',
+    category: 'skill', engine: 'gravityMaze', accent: '#E5C17B', symbol: '◉',
+    hint: 'اسحب لتحديد ميلان المتاهة وتوازن الكرة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 80, title: 'منجم الكويكبات العميق', subtitle: 'حفارة فضائية تطلق ليزر التعدين لتفتيت الصخور واستخراج البلور النادر',
+    goal: 'فتّت الكويكبات الغنية بالبلور وتفادَ الاصطدام بالكتل العملاقة',
+    category: 'action', engine: 'asteroidMiner', accent: '#38BDF8', symbol: '💎',
+    hint: 'اسحب للتنقل وتصويب شعاع التعدين تلقائياً', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 81, title: 'شفرة الإيقاع النيونية', subtitle: 'اقطع المكعبات الموسيقية المندفعة وفق السهم واللون الصحيحين',
+    goal: 'حقق أطول سلسلة ضربات إيقاعية صحيحة لرفع المضاعف إلى ×8',
+    category: 'skill', engine: 'rhythmBlade', accent: '#EC4899', symbol: '⚔',
+    hint: 'انقر أو اسحب عبر المكعبات المضيئة عند الخط', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 82, title: 'رافعة ناطحات السحاب', subtitle: 'أسقط الكتل الخرسانية من الخطاف المتأرجح لبناء أعلى برج متوازن',
+    goal: 'أطلق كل كتلة لحظة استقامتها تماماً فوق الطابق السابق',
+    category: 'skill', engine: 'craneStackPro', accent: '#F59E0B', symbol: '🏗',
+    hint: 'انقر لإسقاط الكتلة بدقة من الرافعة', scoreLabel: 'الطوابق', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 83, title: 'جدار الدروع الحديدية', subtitle: 'قُد كتيبة الفرسان لصد موجات الأسهم والمطارق عبر خط الدفاع',
+    goal: 'انقل الدرع الفولاذي لحماية القلعة وصد كل الهجمات القادمة',
+    category: 'action', engine: 'shieldWall', accent: '#94A3B8', symbol: '🛡',
+    hint: 'اسحب أفقياً لتمركز الدرع وصد القذائف', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 84, title: 'جسر الحمم المتهاوي', subtitle: 'اقفز فوق الألواح الحجرية قبل انهيارها داخل النهر البركاني',
+    goal: 'اعبر الجسر البركاني المنهار بأسرع توقيت دون السقوط في الحمم',
+    category: 'skill', engine: 'magmaBridge', accent: '#EF4444', symbol: '🌉',
+    hint: 'اختر القفزة القصيرة أو الطويلة باللمس يمين/يسار', scoreLabel: 'المسافة', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 85, title: 'تسلل الليزر الأمني', subtitle: 'اخترق القبو المصفّح وتفادَ أشعة الليزر الدوارة للوصول للخزنة',
+    goal: 'اعبر بين الحزم الضوئية في التوقيت الهادئ واسرق الماسة الملكية',
+    category: 'action', engine: 'stealthLaser', accent: '#10B981', symbol: '🕵',
+    hint: 'اسحب للتسلل ببطء حول الأشعة الدوارة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 86, title: 'مقلاع المدار الكوكبي', subtitle: 'استغل جاذبية الكواكب لإطلاق المسبار عبر الحلقات نحو الكوكب الهدف',
+    goal: 'حدّد زاوية وقوة الإطلاق ليستعين المسبار بمدارات الكواكب',
+    category: 'action', engine: 'orbitalSling', accent: '#818CF8', symbol: '🪐',
+    hint: 'اسحب بالعكس من المسبار لإطلاقه بالمسار المنحني', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 87, title: 'سباق الدراجات الهوائية', subtitle: 'مضمار سباق احترافي مع توزيع طاقة الدواسات والانطلاق السريع',
+    goal: 'وازن إيقاع الدوس لتجاوز المتنافسين والانفجار بسرعة نحو خط النهاية',
+    category: 'sports', engine: 'cyclingSprint', accent: '#FACC15', symbol: '🚴',
+    hint: 'انقر بالتناوب أو باستمرار لدفع الدراجة وتفادي الإجهاد', scoreLabel: 'الأمتار', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 88, title: 'تجديف الأولمبياد الملكي', subtitle: 'قارب تجديف انسيابي يحتاج تناغم المجاديف لعبور النهر أولاً',
+    goal: 'اسحب المجاديف في اللحظة الخضراء للحفاظ على أعلى سرعة انزلاق',
+    category: 'sports', engine: 'rowingRegatta', accent: '#0EA5E9', symbol: '🚣',
+    hint: 'انقر مع نبض المؤشر الأخضر لدفع القارب', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 89, title: 'مبارزة الشيش الملكية', subtitle: 'نِزال سيف أولمبي سريع يعتمد على التقدم والتراجع والطعنة المباغتة',
+    goal: 'اضرب خصمك بالطعنة قبل أن يلمسك لتحقيق 5 نقاط انتصار',
+    category: 'sports', engine: 'fencingDuel', accent: '#E2E8F0', symbol: '🤺',
+    hint: 'أزرار التقدم والتراجع والطعنة والصد', scoreLabel: 'اللمسات', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 90, title: 'رفع الأثقال العالمي', subtitle: 'ارفع الحديد الثقيل بالحفاظ على توازن العارضة فوق خط الكتف',
+    goal: 'اضغط للحفاظ على المؤشر في المنطقة الذهبية ورفع أوزان قياسية',
+    category: 'sports', engine: 'weightLiftPro', accent: '#F97316', symbol: '🏋',
+    hint: 'انقر يميناً أو يساراً للحفاظ على توازن الوزن', scoreLabel: 'كجم', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 91, title: 'رمي القرص الأولمبي', subtitle: 'درْ بسرعة داخل الدائرة وأطلق القرص بزاوية 45° لتحطيم الرقم القياسي',
+    goal: 'اضغط لإيقاف زاوية الإطلاق في القوس الذهبي لإبعاد الرمية',
+    category: 'sports', engine: 'discThrow', accent: '#E5C17B', symbol: '🥏',
+    hint: 'اضغط لشحن الدوران ثم اضغط لإطلاق القرص', scoreLabel: 'الأمتار', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 92, title: 'كرة الماء الهجومية', subtitle: 'تسديدات صاروخية داخل المسبح الأولمبي لتجاوز الحارس والمدافع',
+    goal: 'صوّب الكرة في زوايا المرمى المائي المفتوحة قبل انتهاء الهجمة',
+    category: 'sports', engine: 'waterPoloStrike', accent: '#06B6D4', symbol: '🤽',
+    hint: 'اسحب من الكرة نحو زاوية المرمى المائي', scoreLabel: 'الأهداف', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 93, title: 'دارتس 301 الكلاسيكي', subtitle: 'لوح دارتس بقطاعات المزدوج والثلاثي حتى الوصول إلى الصفر تماماً',
+    goal: 'خفّض رصيدك من 301 إلى 0 بدقة قبل انتهاء الأسهم المتاحة',
+    category: 'sports', engine: 'dartboard301', accent: '#DC2626', symbol: '🎯',
+    hint: 'انقر عند مرور المؤشر على القطاع الأعلى نقاطاً', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 94, title: 'شبكة الأنابيب الذهبية', subtitle: 'دوّر الوصلات النحاسية لتوصيل تدفق المياه من المصدر إلى الخزان',
+    goal: 'شكّل مساراً متصلاً وكاملاً دون تسريب قبل نفاد الوقت',
+    category: 'puzzle', engine: 'pipeFlow', accent: '#38BDF8', symbol: '🔧',
+    hint: 'انقر أي قطعة أنبوب لتدويرها 90 درجة', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 95, title: 'خزنة القرص الدوار', subtitle: 'استمع وشاهد التلميحات الضوئية لفتح أقفال الخزنة السرية المتتالية',
+    goal: 'أوقف المؤشر فوق كل رقم سري لإتمام فتح جميع الأقفال الفولاذية',
+    category: 'puzzle', engine: 'safeCracker', accent: '#E5C17B', symbol: '🔐',
+    hint: 'انقر فور تطابق المؤشر مع النقطة الذهبية', scoreLabel: 'الأقفال', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 96, title: 'منظّم إشارات المرور', subtitle: 'تحكم في تقاطع مزدحم بالسيارات لمنع التصادم وتسهيل العبور',
+    goal: 'بدّل إشارات المرور بين الأحمر والأخضر لإمرار أكبر عدد من السيارات بأمان',
+    category: 'skill', engine: 'trafficDirector', accent: '#22C55E', symbol: '🚦',
+    hint: 'انقر أي إشارة ضوئية لتبديل مسارها فوراً', scoreLabel: 'السيارات', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 97, title: 'خيمياء العناصر المتفجرة', subtitle: 'ادمج 3 جواهر متماثلة لصناعة التفاعلات المتسلسلة وفتح البلورات',
+    goal: 'بدّل أي جوهرة مع جارتها لصنع صفوف من 3 أو أكثر ورفع الرصيد',
+    category: 'puzzle', engine: 'alchemyMatch', accent: '#A855F7', symbol: '⚗',
+    hint: 'انقر جوهرتين متجاورتين لتبديل موقعهما', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 98, title: 'راعي القطيع الذكي', subtitle: 'وجّه الأغنام البيضاء داخل الحظيرة الخشبية قبل حلول الظلام',
+    goal: 'حرّك الكلب الراعي لتجميع جميع الخراف داخل السياج دون تشتيت',
+    category: 'skill', engine: 'sheepHerder', accent: '#84CC16', symbol: '🐑',
+    hint: 'اسحب لتحريك كلب الرعي وتوجيه حركة القطيع', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 99, title: 'ميزان الطاقة الشمسية', subtitle: 'وجّه الألواح الشمسية نحو الشمس المتحركة لملء بطارية المدينة',
+    goal: 'أمل اللوح بدقة مع حركة الشعاع الذهبي لتحقيق شحن 100%',
+    category: 'skill', engine: 'solarBalance', accent: '#FBBF24', symbol: '☀',
+    hint: 'اسحب لتدوير زاوية اللوح الشمسي نحو الضوء', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
+  },
+  {
+    id: 100, title: 'بطولة الشطرنج الملكي', subtitle: 'رقعة خشبية فاخرة 8×8 ضد ذكاء اصطناعي متدرج عبر 10 مستويات',
+    goal: 'احمِ ملكك ونفّذ خطط الهجوم لكش ملك الخصم والتتويج بالرقم 100',
+    category: 'classic', engine: 'grandMasterChess', accent: '#E5C17B', symbol: '♛',
+    hint: 'انقر القطعة ثم انقر المربع المضيء للتحريك', scoreLabel: 'النقاط', players: '1', isNew: true, isRealistic: true,
   },
 ];

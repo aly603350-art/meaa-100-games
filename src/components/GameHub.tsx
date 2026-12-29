@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Flame, Search, Shuffle, Star, Users, Volume2, VolumeX } from 'lucide-react';
+import { Check, Copy, Flame, Instagram, Search, Shuffle, Star, Users, Volume2, VolumeX } from 'lucide-react';
 import catActionImg from '../assets/images/cat_action_1798444927551.jpg';
 import catClassicImg from '../assets/images/cat_classic_1798444928973.jpg';
 import catNumbersImg from '../assets/images/cat_numbers_1798444927970.jpg';
@@ -10,7 +10,7 @@ import featMultiImg from '../assets/images/feat_multi_1798444944734.jpg';
 import featRailImg from '../assets/images/feat_rail_dash_1798450592314.jpg';
 import featRingImg from '../assets/images/feat_ring_arena_1798450592862.jpg';
 import featSoccerImg from '../assets/images/feat_soccer_war_1798450593200.jpg';
-import appIconImg from '../assets/images/arrab_icon_clean.jpg';
+import appIconImg from '../assets/images/ludo_iraq_avatar_clean.jpg';
 import heroImg from '../assets/images/arrab_hero_1798453770134.jpg';
 import { CATEGORIES, CATEGORY_LABELS, DIFFICULTY_META, GAMES_CATALOG } from '../hub/catalog';
 import { Difficulty, GameCategory, GameDef, HubStats } from '../hub/types';
@@ -25,11 +25,11 @@ interface GameHubProps {
 }
 
 const CAT_BANNER: Array<{ id: GameCategory | 'multiplayer' | 'favorites'; title: string; sub: string; img: string }> = [
-  { id: 'action', title: 'أكشن وقتال', sub: 'قناص · آليين · نينجا · فضائيين', img: catActionImg },
-  { id: 'sports', title: 'رياضة وواقعية', sub: 'ملاكمة · طائرة · تنس · كاراتيه', img: catSkillImg },
-  { id: 'multiplayer', title: 'جماعية (2–4)', sub: 'حلبة الأبطال · دبابات · سومو · لودو', img: featMultiImg },
-  { id: 'skill', title: 'مهارة وسرعة', sub: 'باركور · مظلي · هوكي · سباق', img: catPuzzleImg },
-  { id: 'classic', title: 'لوح وكلاسيكيات', sub: 'لودو · حية ودرج · لو خيروك', img: catClassicImg },
+  { id: 'action', title: 'أكشن وقتال', sub: 'درون FPV · غواصة · إنقاذ · ليزر', img: catActionImg },
+  { id: 'sports', title: 'رياضة وواقعية', sub: 'سنوكر · قوس · سلة · مبارزة · دارتس', img: catSkillImg },
+  { id: 'multiplayer', title: 'جماعية (2–4)', sub: 'دبابات · سومو · قنبلة · لودو', img: featMultiImg },
+  { id: 'skill', title: 'مهارة وسرعة', sub: 'تزلج سماء · متاهة · إيقاع · مرور', img: catPuzzleImg },
+  { id: 'classic', title: 'لوح وكلاسيكيات', sub: 'شطرنج ملكي · لودو · حية ودرج', img: catClassicImg },
   { id: 'favorites', title: 'المفضلة', sub: 'ألعابك المميزة بسرعة', img: catNumbersImg },
 ];
 
@@ -42,6 +42,18 @@ export const GameHub: React.FC<GameHubProps> = ({
 }) => {
   const [category, setCategory] = useState<GameCategory | 'all' | 'multiplayer' | 'favorites'>('all');
   const [query, setQuery] = useState('');
+  const [copiedSupport, setCopiedSupport] = useState(false);
+
+  const handleCopySupport = () => {
+    try {
+      navigator.clipboard?.writeText('l_1931_l');
+      setCopiedSupport(true);
+      window.setTimeout(() => setCopiedSupport(false), 1800);
+    } catch {
+      setCopiedSupport(true);
+      window.setTimeout(() => setCopiedSupport(false), 1800);
+    }
+  };
 
   const playedCount = Object.keys(stats.scores).length;
 
@@ -89,10 +101,10 @@ export const GameHub: React.FC<GameHubProps> = ({
           <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
             <img
               src={appIconImg}
-              alt="العراب"
+              alt="لودو العراق"
               className="h-9 w-9 rounded-xl border border-[#E5C17B]/55 object-cover shadow-md"
             />
-            <h1 className="text-base font-extrabold tracking-tight text-[#E5C17B] sm:text-lg">العراب</h1>
+            <h1 className="text-base font-extrabold tracking-tight text-[#E5C17B] sm:text-lg">لودو العراق</h1>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -121,50 +133,81 @@ export const GameHub: React.FC<GameHubProps> = ({
         <section className="relative overflow-hidden rounded-3xl border border-[#E5C17B]/25 bg-[#081117] shadow-2xl">
           <img
             src={heroImg}
-            alt="العراب — عالم الألعاب الحركية والواقعية"
-            className="h-[220px] w-full object-cover object-center sm:h-[260px]"
+            alt="لودو العراق — عالم الألعاب الحركية والواقعية"
+            className="absolute inset-0 h-full w-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-l from-[#071016]/95 via-[#071016]/70 to-[#071016]/15" />
-          <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="max-w-xl">
+          <div className="absolute inset-0 bg-gradient-to-l from-[#071016]/95 via-[#071016]/72 to-[#071016]/25" />
+          <div className="relative flex min-h-[245px] flex-col justify-between gap-4 p-4 sm:min-h-[275px] sm:p-7">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
                 <h2 className="text-2xl font-extrabold leading-tight text-[#F4EFE6] sm:text-4xl">
-                  العراب
-                  <span className="block text-[#E5C17B]">58 لعبة حركية وواقعية فائقة السرعة</span>
+                  لودو العراق
+                  <span className="block text-[#E5C17B]">100 لعبة مختلفة · 10 مراحل لكل لعبة</span>
                 </h2>
                 <p className="mt-2 text-xs font-medium text-[#F4EFE6]/85 sm:text-sm tabular-nums">
-                  {GAMES_CATALOG.length} لعبة مختلفة بدون تكرار · لعبت {playedCount}/{GAMES_CATALOG.length} · تعمل 100% بدون إنترنت
+                  {GAMES_CATALOG.length} لعبة فريدة بدون تكرار · لعبت {playedCount}/{GAMES_CATALOG.length} · محرك Engine v3.0 Ultra · أوفلاين 100%
                 </p>
               </div>
-              <div className="shrink-0">
-                <PWAInstallButton />
+
+              {/* Instagram Support Account Card (Top-Left in RTL, exact user-marked spot) */}
+              <div className="w-[144px] shrink-0 rounded-2xl border border-[#F97316]/60 bg-[#071016]/85 px-2 py-2 text-center shadow-lg backdrop-blur-md sm:w-auto sm:max-w-[235px] sm:px-3.5 sm:py-2.5">
+                <div className="flex flex-col items-center gap-1 text-[10px] font-bold leading-snug text-[#F4EFE6]/95 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-[11px]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white">
+                    <Instagram className="h-3 w-3" />
+                  </span>
+                  <span>حساب فريق الدعم في الانستجرام</span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-center gap-1">
+                  <a
+                    href="https://instagram.com/l_1931_l"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    dir="ltr"
+                    className="rounded-lg bg-[#E5C17B]/18 px-2 py-0.5 text-[11px] font-extrabold tracking-wide text-[#E5C17B] transition-colors hover:bg-[#E5C17B]/30 sm:text-xs"
+                  >
+                    l_1931_l
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopySupport}
+                    aria-label="نسخ معرف الانستجرام"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#E5C17B]/30 bg-[#10202A] text-[#F4EFE6]/80 hover:border-[#E5C17B] hover:text-[#E5C17B]"
+                  >
+                    {copiedSupport ? <Check className="h-3 w-3 text-[#34D399]" /> : <Copy className="h-3 w-3" />}
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Global Difficulty Bar */}
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F4EFE6]/85">
-                <Flame className="h-3.5 w-3.5 text-[#E5C17B]" />
-                مستوى التحدي:
-              </span>
-              <div className="flex items-center gap-1 rounded-xl border border-[#E5C17B]/25 bg-[#081219]/85 p-1 backdrop-blur-sm">
-                {(['normal', 'hard', 'pro'] as Difficulty[]).map((d) => {
-                  const active = stats.difficulty === d;
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => onChangeDifficulty(d)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                        active
-                          ? 'bg-[#E5C17B] text-[#0B161E]'
-                          : 'text-[#F4EFE6]/75 hover:text-[#F4EFE6]'
-                      }`}
-                    >
-                      {DIFFICULTY_META[d].label} ({DIFFICULTY_META[d].badge})
-                    </button>
-                  );
-                })}
+            {/* Global Difficulty Bar + Install Button */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F4EFE6]/85">
+                  <Flame className="h-3.5 w-3.5 text-[#E5C17B]" />
+                  مستوى التحدي:
+                </span>
+                <div className="flex items-center gap-1 rounded-xl border border-[#E5C17B]/25 bg-[#081219]/85 p-1 backdrop-blur-sm">
+                  {(['normal', 'hard', 'pro'] as Difficulty[]).map((d) => {
+                    const active = stats.difficulty === d;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => onChangeDifficulty(d)}
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition-colors sm:px-3 ${
+                          active
+                            ? 'bg-[#E5C17B] text-[#0B161E]'
+                            : 'text-[#F4EFE6]/75 hover:text-[#F4EFE6]'
+                        }`}
+                      >
+                        {DIFFICULTY_META[d].label} ({DIFFICULTY_META[d].badge})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="shrink-0">
+                <PWAInstallButton />
               </div>
             </div>
           </div>
@@ -228,16 +271,16 @@ export const GameHub: React.FC<GameHubProps> = ({
         {category === 'all' && !query && (
           <section className="mt-7">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-[#E5C17B]">أحدث ألعاب الأكشن والإثارة (60fps)</h3>
-              <span className="text-[11px] text-[#F4EFE6]/55">موتو · رالي · فورمولا · قناص · نينجا · تنين · كاراتيه</span>
+              <h3 className="text-sm font-extrabold text-[#E5C17B]">29 لعبة جديدة ومستبدلة كلياً (Engine v3.0 Ultra)</h3>
+              <span className="text-[11px] text-[#F4EFE6]/55">درون FPV · غواصة · سنوكر · قوس · سلة · شطرنج</span>
             </div>
             <div className="mb-3 flex gap-2.5 overflow-x-auto pb-1.5">
-              {GAMES_CATALOG.filter((g) => [2, 3, 4, 6, 9, 14, 16, 21, 22, 27, 30, 31, 32, 36, 45, 50].includes(g.id)).map((g) => (
+              {GAMES_CATALOG.filter((g) => g.id >= 79 || [9, 22, 32, 33, 43, 45, 47].includes(g.id)).map((g) => (
                 <button
                   key={g.id}
                   type="button"
                   onClick={() => onSelectGame(g)}
-                  className="flex min-w-[205px] shrink-0 items-center gap-3 rounded-2xl border border-[#E5C17B]/40 bg-gradient-to-br from-[#1A2B36] to-[#0B151D] p-3 text-right shadow-md transition-transform hover:-translate-y-0.5 hover:border-[#E5C17B]"
+                  className="flex min-w-[215px] shrink-0 items-center gap-3 rounded-2xl border border-[#E5C17B]/45 bg-gradient-to-br from-[#1B2E3A] to-[#0B151D] p-3 text-right shadow-md transition-transform hover:-translate-y-0.5 hover:border-[#E5C17B]"
                 >
                   <span
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl font-extrabold text-[#0B161E] shadow"
@@ -247,7 +290,9 @@ export const GameHub: React.FC<GameHubProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div className="truncate text-xs font-extrabold text-[#F4EFE6]">{g.title}</div>
-                    <div className="mt-0.5 text-[10px] font-bold text-[#34D399]">أكشن واقعي · جديدة</div>
+                    <div className="mt-0.5 text-[10px] font-bold text-[#34D399]">
+                      {[9, 22, 32, 33, 43, 45, 47].includes(g.id) ? 'مُستبدلة كلياً · Ultra' : 'جديدة كلياً · Ultra'}
+                    </div>
                   </div>
                 </button>
               ))}
@@ -349,7 +394,7 @@ export const GameHub: React.FC<GameHubProps> = ({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث باسم اللعبة أو رقمها (1–58)..."
+              placeholder="ابحث باسم اللعبة أو رقمها (1–100)..."
               className="h-11 w-full rounded-xl border border-[#E5C17B]/20 bg-[#0D1A23] pr-10 pl-4 text-sm text-[#F4EFE6] placeholder:text-[#F4EFE6]/40 focus:border-[#E5C17B]/60 focus:outline-none"
             />
           </div>
@@ -377,7 +422,7 @@ export const GameHub: React.FC<GameHubProps> = ({
           </div>
         </div>
 
-        {/* All 50 Unique Games Grid */}
+        {/* All 100 Unique Games Grid */}
         {filtered.length === 0 ? (
           <div className="mt-16 text-center text-sm text-[#F4EFE6]/55">
             {category === 'favorites'
@@ -434,6 +479,8 @@ export const GameHub: React.FC<GameHubProps> = ({
                       #{String(game.id).padStart(2, '0')}
                       <span className="mx-1" aria-hidden="true">·</span>
                       {CATEGORY_LABELS[game.category]}
+                      <span className="mx-1" aria-hidden="true">·</span>
+                      <span className="font-bold text-[#E5C17B]/90">م{stats.levels[game.id] ?? 1}/10</span>
                       {game.players && game.players !== '1' && (
                         <>
                           <span className="mx-1" aria-hidden="true">·</span>

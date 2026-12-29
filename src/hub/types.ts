@@ -101,10 +101,63 @@ export type EngineId =
   | 'hockeyShootout'
   | 'karateTournament'
   | 'skyDunk'
-  | 'brawlArena';
+  | 'brawlArena'
+  // Engine v2.0 + 20 Brand-New Completely Distinct Games (15 replacement + 59–78)
+  | 'droneTunnel'
+  | 'grapplingHook'
+  | 'bombSquad'
+  | 'laserBounce'
+  | 'turretRail'
+  | 'wreckingBall'
+  | 'lavaFloorEscape'
+  | 'meteorShield'
+  | 'penaltyKeeper'
+  | 'tableFootball'
+  | 'baseballHomeRun'
+  | 'golfDrive'
+  | 'boxingBag'
+  | 'skiJump'
+  | 'curlingIce'
+  | 'dominoChain'
+  | 'castleSiege'
+  | 'fishingMaster'
+  | 'subwaySwitch'
+  | 'memoryDuel'
+  | 'captureFlag'
+  // 7 Ultra-High-Graphics Replacements (#9, #22, #32, #33, #43, #45, #47)
+  | 'cyberDroneRace'
+  | 'submarineAbyss'
+  | 'volcanoHeliRescue'
+  | 'hoverboardSky'
+  | 'snookerMaster'
+  | 'archeryWindPro'
+  | 'freeThrowArena'
+  // 22 Brand-New Completely Distinct Games (#79–#100)
+  | 'gravityMaze'
+  | 'asteroidMiner'
+  | 'rhythmBlade'
+  | 'craneStackPro'
+  | 'shieldWall'
+  | 'magmaBridge'
+  | 'stealthLaser'
+  | 'orbitalSling'
+  | 'cyclingSprint'
+  | 'rowingRegatta'
+  | 'fencingDuel'
+  | 'weightLiftPro'
+  | 'discThrow'
+  | 'waterPoloStrike'
+  | 'dartboard301'
+  | 'pipeFlow'
+  | 'safeCracker'
+  | 'trafficDirector'
+  | 'alchemyMatch'
+  | 'sheepHerder'
+  | 'solarBalance'
+  | 'grandMasterChess';
 
 export interface GameDef {
-  id: number; // 1..58 (EXACTLY 58 unique games — zero duplicates!)
+  id: number; // 1..100 (EXACTLY 100 unique games — zero duplicates!)
   title: string;
   subtitle: string;
   goal: string; // Crystal-clear 1-line objective in Arabic
@@ -128,6 +181,7 @@ export interface CategoryMeta {
 
 export interface HubStats {
   scores: Record<number, number>;
+  levels: Record<number, number>; // Highest unlocked stage per game (1..10)
   favorites: number[];
   recent: number[];
   muted: boolean;
@@ -139,6 +193,7 @@ export interface GameRuntimeProps {
   bestScore: number;
   resetSignal: number;
   difficulty: Difficulty;
+  level?: number;
   onScoreChange: (score: number) => void;
   onFinish: (result: { won: boolean; score: number; subtitle?: string }) => void;
 }

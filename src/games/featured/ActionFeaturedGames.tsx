@@ -590,7 +590,7 @@ const RailDashGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onS
 
   return (
     <div className="h-full w-full touch-none select-none">
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas ref={canvasRef} className="block h-full w-full touch-none" />
     </div>
   );
 };
@@ -926,7 +926,7 @@ const BlockWorldGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreChange
       </div>
 
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
 
       {/* Non-overlapping controls + block hotbar */}
@@ -1260,7 +1260,7 @@ const FrontlineWarGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
         </button>
       </div>
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
     </div>
   );

@@ -180,7 +180,8 @@ const MechArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
 
     const df = diffFactor(difficulty);
     const fx = new JuiceFX();
-    let px = VW / 2, py = VH - 140, tx = px, ty = py, hp = 100, score = 0, fireT = 0, spawnT = 0.6, ended = false;
+    let px = VW / 2, py = VH / 2, tx = px, ty = py, aimAng = -Math.PI / 2, hp = 100, score = 0, fireT = 0, spawnT = 0.6, ended = false;
+    const pillars = [{ x: 145, y: 215, r: 30 }, { x: VW - 145, y: 215, r: 30 }, { x: 145, y: VH - 215, r: 30 }, { x: VW - 145, y: VH - 215, r: 30 }];
     const drones: Array<{ x: number; y: number; hp: number; maxHp: number; boss?: boolean; sp: number }> = [];
     const shots: Array<{ x: number; y: number; vx: number; vy: number; rocket?: boolean }> = [];
 
@@ -189,8 +190,8 @@ const MechArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
       return { x: (cx - r.left - vp.ox) / vp.scale, y: (cy - r.top - vp.oy) / vp.scale };
     };
     let down = false;
-    const onD = (e: PointerEvent) => { soundEngine.unlock(); down = true; const p = toArena(e.clientX, e.clientY); tx = Math.max(40, Math.min(VW - 40, p.x)); ty = Math.max(180, Math.min(VH - 50, p.y)); };
-    const onM = (e: PointerEvent) => { if (!down) return; const p = toArena(e.clientX, e.clientY); tx = Math.max(40, Math.min(VW - 40, p.x)); ty = Math.max(180, Math.min(VH - 50, p.y)); };
+    const onD = (e: PointerEvent) => { soundEngine.unlock(); down = true; const p = toArena(e.clientX, e.clientY); tx = Math.max(40, Math.min(VW - 40, p.x)); ty = Math.max(40, Math.min(VH - 40, p.y)); };
+    const onM = (e: PointerEvent) => { if (!down) return; const p = toArena(e.clientX, e.clientY); tx = Math.max(40, Math.min(VW - 40, p.x)); ty = Math.max(40, Math.min(VH - 40, p.y)); };
     const onU = () => { down = false; };
     canvas.addEventListener('pointerdown', onD); window.addEventListener('pointermove', onM); window.addEventListener('pointerup', onU);
 
@@ -199,33 +200,48 @@ const MechArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!ended) {
-        px += (tx - px) * Math.min(1, dt * 8);
-        py += (ty - py) * Math.min(1, dt * 8);
+        px += (tx - px) * Math.min(1, dt * 6.5);
+        py += (ty - py) * Math.min(1, dt * 6.5);
+        for (const pl of pillars) {
+          const dx = px - pl.x, dy = py - pl.y, d = Math.hypot(dx, dy);
+          if (d < pl.r + 24 && d > 0.1) { px = pl.x + (dx / d) * (pl.r + 24); py = pl.y + (dy / d) * (pl.r + 24); }
+        }
+        // Auto-aim nearest drone in 360°
+        let nearest: typeof drones[0] | null = null, bestD = 9999;
+        for (const d of drones) { const dd = Math.hypot(d.x - px, d.y - py); if (dd < bestD) { bestD = dd; nearest = d; } }
+        if (nearest) aimAng = Math.atan2(nearest.y - py, nearest.x - px);
+
         fireT -= dt;
-        if (fireT <= 0) {
-          fireT = 0.16;
-          shots.push({ x: px - 18, y: py - 24, vx: 0, vy: -720 }, { x: px + 18, y: py - 24, vx: 0, vy: -720 });
+        if (fireT <= 0 && nearest) {
+          fireT = 0.2;
+          shots.push({ x: px + Math.cos(aimAng) * 24, y: py + Math.sin(aimAng) * 24, vx: Math.cos(aimAng) * 680, vy: Math.sin(aimAng) * 680 });
         }
         if (salvoRef.current) {
-          salvoRef.current = false; soundEngine.explosion(0.6); fx.kickShake(8);
-          for (let k = -2; k <= 2; k++) shots.push({ x: px + k * 14, y: py - 20, vx: k * 90, vy: -520, rocket: true });
+          salvoRef.current = false; soundEngine.explosion(0.65); fx.kickShake(9); fx.ring(px, py, 160, '#F59E0B');
+          for (let k = 0; k < 10; k++) {
+            const a = (k / 10) * Math.PI * 2;
+            shots.push({ x: px, y: py, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, rocket: true });
+          }
         }
         spawnT -= dt;
         if (spawnT <= 0) {
-          spawnT = Math.max(0.55, 1.2 / df.speed);
-          const boss = Math.random() < 0.18;
-          drones.push({ x: 55 + Math.random() * (VW - 110), y: -40, hp: boss ? 10 : 3, maxHp: boss ? 10 : 3, boss, sp: (boss ? 62 : 105) * df.speed });
+          spawnT = Math.max(0.58, 1.3 / df.speed);
+          const edge = Math.floor(Math.random() * 4);
+          const sx = edge === 0 ? -24 : edge === 1 ? VW + 24 : Math.random() * VW;
+          const sy = edge === 2 ? -24 : edge === 3 ? VH + 24 : Math.random() * VH;
+          const boss = Math.random() < 0.16;
+          drones.push({ x: sx, y: sy, hp: boss ? 8 : 2, maxHp: boss ? 8 : 2, boss, sp: (boss ? 68 : 112) * df.speed });
         }
         for (let i = shots.length - 1; i >= 0; i--) {
           const s = shots[i]; s.x += s.vx * dt; s.y += s.vy * dt;
-          if (s.y < -40) { shots.splice(i, 1); continue; }
+          if (s.x < -30 || s.x > VW + 30 || s.y < -30 || s.y > VH + 30) { shots.splice(i, 1); continue; }
           let hit = false;
           for (let j = drones.length - 1; j >= 0; j--) {
             const d = drones[j];
-            if (Math.hypot(s.x - d.x, s.y - d.y) < (d.boss ? 34 : 24)) {
+            if (Math.hypot(s.x - d.x, s.y - d.y) < (d.boss ? 32 : 22)) {
               d.hp -= s.rocket ? 4 : 1; fx.burst(s.x, s.y, '#38BDF8', 4, 130, 0);
               if (d.hp <= 0) {
-                score += d.boss ? 150 : 45; fx.burst(d.x, d.y, '#F97316', 18, 250, 0); fx.ring(d.x, d.y, d.boss ? 74 : 46, '#38BDF8'); soundEngine.explosion(0.65); drones.splice(j, 1);
+                score += d.boss ? 160 : 45; fx.burst(d.x, d.y, '#F97316', 18, 250, 0); fx.ring(d.x, d.y, d.boss ? 74 : 46, '#38BDF8'); soundEngine.explosion(0.6); drones.splice(j, 1);
               }
               hit = true; break;
             }
@@ -233,12 +249,16 @@ const MechArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
           if (hit) shots.splice(i, 1);
         }
         for (let j = drones.length - 1; j >= 0; j--) {
-          const d = drones[j]; d.y += d.sp * dt;
-          if (Math.hypot(d.x - px, d.y - py) < 38 || d.y > VH + 40) {
-            if (d.y <= VH + 40) { hp -= d.boss ? 30 : 18; fx.kickShake(10); soundEngine.explosion(0.5); }
-            else hp -= 8;
-            drones.splice(j, 1);
-            if (hp <= 0) { ended = true; soundEngine.gameOver(); onFinishRef.current({ won: score >= 700, score: Math.round(score), subtitle: 'تعطل الآلي القتالي' }); }
+          const d = drones[j];
+          const a = Math.atan2(py - d.y, px - d.x);
+          d.x += Math.cos(a) * d.sp * dt; d.y += Math.sin(a) * d.sp * dt;
+          for (const pl of pillars) {
+            const dx = d.x - pl.x, dy = d.y - pl.y, dist = Math.hypot(dx, dy);
+            if (dist < pl.r + 18 && dist > 0.1) { d.x = pl.x + (dx / dist) * (pl.r + 18); d.y = pl.y + (dy / dist) * (pl.r + 18); }
+          }
+          if (Math.hypot(d.x - px, d.y - py) < 34) {
+            hp -= d.boss ? 28 : 16; fx.kickShake(10); soundEngine.explosion(0.5); drones.splice(j, 1);
+            if (hp <= 0) { ended = true; soundEngine.gameOver(); onFinishRef.current({ won: score >= 700, score: Math.round(score), subtitle: 'تعطل الآلي في الحصار' }); }
           }
         }
         fx.step(dt); onScoreRef.current(Math.round(score));
@@ -246,25 +266,28 @@ const MechArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
 
       const shk = fx.shakeOffset();
       drawArenaFrame(ctx, vp, VW, VH, shk.x, shk.y);
-      ctx.fillStyle = '#0B1320'; ctx.fillRect(0, 0, VW, VH);
-      ctx.strokeStyle = 'rgba(56,189,248,0.12)'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#0A1320'; ctx.fillRect(0, 0, VW, VH);
+      ctx.strokeStyle = 'rgba(56,189,248,0.11)'; ctx.lineWidth = 1;
       for (let gx = 0; gx < VW; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, VH); ctx.stroke(); }
       for (let gy = 0; gy < VH; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(VW, gy); ctx.stroke(); }
 
+      for (const pl of pillars) {
+        ctx.fillStyle = '#1E293B'; ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 3; ctx.stroke();
+      }
       for (const d of drones) {
         ctx.fillStyle = d.boss ? '#991B1B' : '#334155';
-        ctx.beginPath(); ctx.arc(d.x, d.y, d.boss ? 30 : 20, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = d.boss ? '#FDE047' : '#38BDF8'; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.boss ? 28 : 19, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = d.boss ? '#FDE047' : '#EF4444'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#F87171'; ctx.beginPath(); ctx.arc(d.x, d.y, 6, 0, Math.PI * 2); ctx.fill();
       }
       for (const s of shots) { ctx.fillStyle = s.rocket ? '#F59E0B' : '#38BDF8'; ctx.beginPath(); ctx.arc(s.x, s.y, s.rocket ? 6 : 3.5, 0, Math.PI * 2); ctx.fill(); }
 
-      // Heavy steel mech
-      ctx.save(); ctx.translate(px, py);
-      ctx.fillStyle = '#475569'; ctx.fillRect(-30, -18, 16, 40); ctx.fillRect(14, -18, 16, 40);
-      ctx.fillStyle = '#1E293B'; ctx.beginPath(); ctx.roundRect(-22, -26, 44, 48, 10); ctx.fill();
+      ctx.save(); ctx.translate(px, py); ctx.rotate(aimAng);
+      ctx.fillStyle = '#475569'; ctx.fillRect(0, -19, 26, 8); ctx.fillRect(0, 11, 26, 8);
+      ctx.fillStyle = '#1E293B'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#E5C17B'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.arc(0, -6, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.arc(4, 0, 7, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
       fx.render(ctx);
@@ -282,7 +305,7 @@ const MechArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
       <div className="relative min-h-0 flex-1"><canvas ref={canvasRef} className="block h-full w-full touch-none" /></div>
       <div className="flex shrink-0 items-center justify-center border-t border-[#E5C17B]/20 bg-[#081219] px-3 py-2">
         <button type="button" onClick={() => { soundEngine.unlock(); salvoRef.current = true; }} className="inline-flex h-11 w-full max-w-[240px] items-center justify-center gap-2 rounded-xl border border-[#F59E0B]/55 bg-[#3A220A] text-xs font-extrabold text-[#FDE68A] active:scale-95">
-          <Zap className="h-4 w-4 text-[#F59E0B]" /><span>إطلاق وابل صواريخ</span>
+          <Zap className="h-4 w-4 text-[#F59E0B]" /><span>موجة صواريخ 360°</span>
         </button>
       </div>
     </div>

@@ -137,7 +137,12 @@ export const SkillCanvasGames: React.FC<GameRuntimeProps> = ({
     if (game.engine === 'pong') {
       let px = VW / 2; let ax = VW / 2; let bx = VW / 2; let by = VH / 2;
       let bvx = 200 * df.speed; let bvy = 310 * df.speed; let aiScore = 0; const pW = difficulty === 'pro' ? 92 : 104;
-      const resetBall = (dirY: number) => { bx = VW / 2; by = VH / 2; bvx = (Math.random() > 0.5 ? 1 : -1) * 195 * df.speed; bvy = dirY * 310 * df.speed; };
+      const bumpers = [
+        { x: VW / 2, y: VH / 2, r: 28, hit: 0, color: '#E5C17B' },
+        { x: VW * 0.28, y: VH * 0.36, r: 22, hit: 0, color: '#38BDF8' },
+        { x: VW * 0.72, y: VH * 0.64, r: 22, hit: 0, color: '#F472B6' },
+      ];
+      const resetBall = (dirY: number) => { bx = VW / 2; by = VH / 2 + dirY * 62; bvx = (Math.random() > 0.5 ? 1 : -1) * 205 * df.speed; bvy = dirY * 320 * df.speed; };
       const onPM = (e: PointerEvent) => {
         const pt = toWorld(e.clientX, e.clientY);
         if (twoPlayer && pt.y < VH / 2) ax = Math.max(70, Math.min(VW - 70, pt.x));
@@ -155,26 +160,45 @@ export const SkillCanvasGames: React.FC<GameRuntimeProps> = ({
           }
           ax = Math.max(70, Math.min(VW - 70, ax));
           bx += bvx * dt; by += bvy * dt;
-          if (bx < 22) { bx = 22; bvx = Math.abs(bvx); soundEngine.clink(0.35); }
-          if (bx > VW - 22) { bx = VW - 22; bvx = -Math.abs(bvx); soundEngine.clink(0.35); }
-          if (bvy > 0 && by >= VH - 64 && by <= VH - 44 && Math.abs(bx - px) <= pW / 2 + 6) {
-            const rel = (bx - px) / (pW / 2); const spd = Math.min(680, Math.hypot(bvx, bvy) * 1.06);
-            bvx = Math.sin(rel * 1.05) * spd; bvy = -Math.abs(Math.cos(rel * 1.05) * spd); by = VH - 65; soundEngine.woodTap(1.1); fx.burst(bx, VH - 56, '#E5C17B', 7, 150, 40); fx.kickShake(2.5);
+          if (Math.abs(bvy) < 165) bvy = (bvy >= 0 ? 1 : -1) * 205;
+          if (bx < 22) { bx = 23; bvx = Math.max(Math.abs(bvx), 145); soundEngine.clink(0.35); }
+          if (bx > VW - 22) { bx = VW - 23; bvx = -Math.max(Math.abs(bvx), 145); soundEngine.clink(0.35); }
+          for (const bm of bumpers) {
+            bm.hit = Math.max(0, bm.hit - dt * 4);
+            const dx = bx - bm.x, dy = by - bm.y, d = Math.hypot(dx, dy);
+            if (d < bm.r + 11 && d > 0.1) {
+              const nx = dx / d, ny = dy / d;
+              bx = bm.x + nx * (bm.r + 13); by = bm.y + ny * (bm.r + 13);
+              const spd = Math.min(760, Math.max(360, Math.hypot(bvx, bvy) * 1.12));
+              bvx = nx * spd; bvy = ny * spd;
+              if (Math.abs(bvy) < 150) bvy = (bvy >= 0 ? 1 : -1) * 190;
+              bm.hit = 1; fx.ring(bm.x, bm.y, bm.r + 28, bm.color); fx.burst(bx, by, bm.color, 9, 190, 0); fx.kickShake(4); soundEngine.clink(0.8);
+            }
           }
-          if (bvy < 0 && by <= 68 && by >= 46 && Math.abs(bx - ax) <= pW / 2 + 6) {
-            const rel = (bx - ax) / (pW / 2); const spd = Math.min(680, Math.hypot(bvx, bvy) * 1.06);
-            bvx = Math.sin(rel * 1.05) * spd; bvy = Math.abs(Math.cos(rel * 1.05) * spd); by = 69; soundEngine.woodTap(0.95); fx.burst(bx, 56, '#E05A47', 7, 150, 40);
+          if (bvy > 0 && by >= VH - 64 && by <= VH - 44 && Math.abs(bx - px) <= pW / 2 + 8) {
+            const rel = (bx - px) / (pW / 2); const spd = Math.min(760, Math.hypot(bvx, bvy) * 1.07);
+            bvx = Math.sin(rel * 1.05) * spd; bvy = -Math.max(200, Math.abs(Math.cos(rel * 1.05) * spd)); by = VH - 66; soundEngine.woodTap(1.1); fx.burst(bx, VH - 56, '#E5C17B', 7, 150, 40); fx.kickShake(2.5);
+          }
+          if (bvy < 0 && by <= 68 && by >= 46 && Math.abs(bx - ax) <= pW / 2 + 8) {
+            const rel = (bx - ax) / (pW / 2); const spd = Math.min(760, Math.hypot(bvx, bvy) * 1.07);
+            bvx = Math.sin(rel * 1.05) * spd; bvy = Math.max(200, Math.abs(Math.cos(rel * 1.05) * spd)); by = 70; soundEngine.woodTap(0.95); fx.burst(bx, 56, '#E05A47', 7, 150, 40);
           }
           if (by < 14) { setScore(score + 1); soundEngine.catchBall(3, score); fx.kickShake(5); if (score >= 7) finish(true, `فاز الأزرق ${score} - ${aiScore}`); else resetBall(1); }
           if (by > VH - 14) { aiScore++; soundEngine.tick(false); fx.kickShake(5); if (aiScore >= 7) finish(false, twoPlayer ? `فاز الأحمر ${aiScore} - ${score}` : `خسرت ${score} - ${aiScore}`); else resetBall(-1); }
         }
         fx.step(dt); const sh = fx.shakeOffset();
         drawArenaFrame(ctx, vp, VW, VH, sh.x, sh.y);
-        ctx.fillStyle = getSurfacePattern(ctx, 'felt') ?? '#0E1F2A'; ctx.fillRect(10, 10, VW - 20, VH - 20);
+        ctx.fillStyle = getSurfacePattern(ctx, 'slate') ?? '#0E1F2A'; ctx.fillRect(10, 10, VW - 20, VH - 20);
         ctx.strokeStyle = 'rgba(229,193,123,0.22)'; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(20, VH / 2); ctx.lineTo(VW - 20, VH / 2); ctx.stroke(); ctx.setLineDash([]);
+        for (const bm of bumpers) {
+          const rr = bm.r + bm.hit * 6;
+          ctx.fillStyle = '#0F172A'; ctx.beginPath(); ctx.arc(bm.x, bm.y, rr, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = bm.color; ctx.lineWidth = 4; ctx.stroke();
+          ctx.fillStyle = bm.color; ctx.beginPath(); ctx.arc(bm.x, bm.y, rr * 0.44, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.font = '800 28px "Cairo", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(224,90,71,0.8)'; ctx.fillText(`${aiScore}`, VW / 2, VH / 2 - 22);
-        ctx.fillStyle = 'rgba(52,211,153,0.9)'; ctx.fillText(`${score}`, VW / 2, VH / 2 + 38);
+        ctx.fillStyle = 'rgba(224,90,71,0.85)'; ctx.fillText(`${aiScore}`, VW / 2, VH / 2 - 42);
+        ctx.fillStyle = 'rgba(52,211,153,0.92)'; ctx.fillText(`${score}`, VW / 2, VH / 2 + 56);
         ctx.fillStyle = '#E05A47'; ctx.beginPath(); ctx.roundRect(ax - pW / 2, 46, pW, 13, 6); ctx.fill();
         ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.roundRect(px - pW / 2, VH - 56, pW, 13, 6); ctx.fill();
         drawGlossySphere(ctx, bx, by, 10, '#F4EFE6');
@@ -374,7 +398,7 @@ export const SkillCanvasGames: React.FC<GameRuntimeProps> = ({
         </div>
       )}
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
     </div>
   );

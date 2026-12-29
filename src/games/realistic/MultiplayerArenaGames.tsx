@@ -589,7 +589,7 @@ const TankDuelGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onS
       )}
 
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
 
       {/* P1 Touch Controls Bar */}
@@ -960,7 +960,7 @@ const SumoArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
         </div>
       </div>
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
     </div>
   );

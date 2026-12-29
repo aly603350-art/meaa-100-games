@@ -433,7 +433,7 @@ const SkyDunkGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
   );
 };
 
-// ================= #50 BRAWL ARENA (2–4P KNOCKOUT MAYHEM) =================
+// ================= #50 BOMB TAG ARENA (2–4P HOT POTATO CHASE) =================
 const BrawlArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onScoreChange, onFinish }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dashRef = useRef<number | null>(null);
@@ -454,91 +454,134 @@ const BrawlArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, o
 
     const df = diffFactor(difficulty);
     const fx = new JuiceFX();
-    let ringR = 230, wins = 0, ended = false;
+    let bombIdx = 1, fuse = 9, passCd = 0, round = 1, wins = 0, ended = false;
     const cols = ['#38BDF8', '#E05A47', '#10B981', '#F59E0B'];
-    const makePlayers = () => cols.map((color, i) => {
-      const a = i * (Math.PI / 2) + Math.PI / 4;
-      return { x: VW / 2 + Math.cos(a) * 110, y: VH / 2 + Math.sin(a) * 110, vx: 0, vy: 0, color, alive: true, aiT: 0.5 + Math.random() };
-    });
-    let fighters = makePlayers();
+    const walls = [{ x: 145, y: 195, r: 28 }, { x: VW - 145, y: 195, r: 28 }, { x: 145, y: VH - 195, r: 28 }, { x: VW - 145, y: VH - 195, r: 28 }];
+    const makePlayers = () => cols.map((color, i) => ({
+      x: [120, VW - 120, 120, VW - 120][i],
+      y: [110, 110, VH - 110, VH - 110][i],
+      vx: 0, vy: 0, color, alive: true, aiT: 0.4,
+    }));
+    const fighters = makePlayers();
+    let targetP1: { x: number; y: number } | null = null;
+    const toArena = (cx: number, cy: number) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: (cx - r.left - vp.ox) / vp.scale, y: (cy - r.top - vp.oy) / vp.scale };
+    };
+    let down = false;
+    const onD = (e: PointerEvent) => { soundEngine.unlock(); down = true; targetP1 = toArena(e.clientX, e.clientY); };
+    const onM = (e: PointerEvent) => { if (!down) return; targetP1 = toArena(e.clientX, e.clientY); };
+    const onU = () => { down = false; };
+    canvas.addEventListener('pointerdown', onD); window.addEventListener('pointermove', onM); window.addEventListener('pointerup', onU);
 
     let last = performance.now(), raf = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!ended) {
-        ringR = Math.max(95, ringR - dt * 5.5);
+        fuse -= dt; passCd = Math.max(0, passCd - dt);
         if (dashRef.current !== null) {
           const idx = dashRef.current; dashRef.current = null;
           const f = fighters[idx];
           if (f && f.alive) {
-            const target = fighters.find((o, k) => k !== idx && o.alive);
-            if (target) {
-              const a = Math.atan2(target.y - f.y, target.x - f.x);
-              f.vx += Math.cos(a) * 520; f.vy += Math.sin(a) * 520;
-              soundEngine.bowRelease(); fx.burst(f.x, f.y, f.color, 8, 160, 0);
-            }
+            const ang = idx === 0 && targetP1 ? Math.atan2(targetP1.y - f.y, targetP1.x - f.x) : Math.atan2(VH / 2 - f.y, VW / 2 - f.x);
+            f.vx += Math.cos(ang) * 440; f.vy += Math.sin(ang) * 440; soundEngine.bowRelease(); fx.burst(f.x, f.y, f.color, 7, 150, 0);
           }
         }
         fighters.forEach((f, idx) => {
           if (!f.alive) return;
-          if (idx > 0) {
-            f.aiT -= dt;
-            if (f.aiT <= 0) {
-              f.aiT = 0.85 / df.ai;
+          if (idx === 0 && targetP1) {
+            const dx = targetP1.x - f.x, dy = targetP1.y - f.y, d = Math.hypot(dx, dy);
+            if (d > 10) { f.vx += (dx / d) * 820 * dt; f.vy += (dy / d) * 820 * dt; }
+          } else if (idx > 0) {
+            const holder = fighters[bombIdx];
+            let ax = 0, ay = 0;
+            if (idx === bombIdx) {
               const target = fighters.find((o, k) => k !== idx && o.alive);
-              if (target) { const a = Math.atan2(target.y - f.y, target.x - f.x); f.vx += Math.cos(a) * 340; f.vy += Math.sin(a) * 340; }
+              if (target) { ax = target.x - f.x; ay = target.y - f.y; }
+            } else if (holder && holder.alive) {
+              ax = f.x - holder.x; ay = f.y - holder.y;
             }
+            const ad = Math.hypot(ax, ay) || 1;
+            f.vx += (ax / ad) * (idx === bombIdx ? 640 : 540) * df.ai * dt;
+            f.vy += (ay / ad) * (idx === bombIdx ? 640 : 540) * df.ai * dt;
           }
-          f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.pow(0.08, dt); f.vy *= Math.pow(0.08, dt);
-          if (Math.hypot(f.x - VW / 2, f.y - VH / 2) > ringR) {
-            f.alive = false; fx.burst(f.x, f.y, f.color, 18, 260, 0); soundEngine.explosion(0.65);
+          const spd = Math.hypot(f.vx, f.vy), maxS = (idx === bombIdx ? 290 : 255);
+          if (spd > maxS) { f.vx = (f.vx / spd) * maxS; f.vy = (f.vy / spd) * maxS; }
+          f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.pow(0.18, dt); f.vy *= Math.pow(0.18, dt);
+          if (f.x < 40) { f.x = 41; f.vx = Math.abs(f.vx) * 0.8 + 40; }
+          if (f.x > VW - 40) { f.x = VW - 41; f.vx = -Math.abs(f.vx) * 0.8 - 40; }
+          if (f.y < 40) { f.y = 41; f.vy = Math.abs(f.vy) * 0.8 + 40; }
+          if (f.y > VH - 40) { f.y = VH - 41; f.vy = -Math.abs(f.vy) * 0.8 - 40; }
+          for (const w of walls) {
+            const dx = f.x - w.x, dy = f.y - w.y, d = Math.hypot(dx, dy);
+            if (d < w.r + 22 && d > 0.1) { f.x = w.x + (dx / d) * (w.r + 22); f.y = w.y + (dy / d) * (w.r + 22); }
           }
         });
-        for (let i = 0; i < fighters.length; i++) {
-          for (let j = i + 1; j < fighters.length; j++) {
-            const a = fighters[i], b = fighters[j];
-            if (!a.alive || !b.alive) continue;
-            const d = Math.hypot(b.x - a.x, b.y - a.y);
-            if (d < 46 && d > 0.1) {
-              const nx = (b.x - a.x) / d, ny = (b.y - a.y) / d;
-              a.vx -= nx * 240; a.vy -= ny * 240; b.vx += nx * 240; b.vy += ny * 240;
-              fx.kickShake(5); soundEngine.billiardHit(0.8);
+
+        // Pass the ticking bomb on collision!
+        const holder = fighters[bombIdx];
+        if (holder && holder.alive && passCd <= 0) {
+          for (let j = 0; j < fighters.length; j++) {
+            if (j === bombIdx || !fighters[j].alive) continue;
+            if (Math.hypot(fighters[j].x - holder.x, fighters[j].y - holder.y) < 46) {
+              bombIdx = j; passCd = 0.65; fx.ring(fighters[j].x, fighters[j].y, 64, '#EF4444'); fx.text(fighters[j].x, fighters[j].y - 30, 'القنبلة!', '#FDE047', 17); soundEngine.clink(0.9);
+              break;
             }
           }
         }
-        const aliveList = fighters.filter((f) => f.alive);
-        if (aliveList.length <= 1) {
-          if (fighters[0].alive) { wins += 1; onScoreRef.current(wins); soundEngine.levelUp(); }
-          if (wins >= 3 || !fighters[0].alive) { ended = true; onFinishRef.current({ won: wins >= 3, score: wins, subtitle: fighters[0].alive ? 'بطل الحلبة!' : 'خرجت من الحلبة!' }); }
-          else { ringR = 230; fighters = makePlayers(); }
+
+        if (fuse <= 0) {
+          const loser = fighters[bombIdx];
+          if (loser) { loser.alive = false; fx.burst(loser.x, loser.y, '#EF4444', 28, 320, 0); fx.ring(loser.x, loser.y, 92, '#F59E0B'); fx.kickShake(14); soundEngine.explosion(0.85); }
+          const alive = fighters.map((f, i) => (f.alive ? i : -1)).filter((i) => i >= 0);
+          if (!fighters[0].alive) {
+            ended = true; soundEngine.gameOver(); onFinishRef.current({ won: wins >= 2, score: wins, subtitle: 'انفجرت القنبلة عليك!' });
+          } else if (alive.length <= 1) {
+            wins += 3; onScoreRef.current(wins); ended = true; soundEngine.levelUp(); onFinishRef.current({ won: true, score: wins, subtitle: 'الناجي الوحيد من القنبلة!' });
+          } else {
+            wins += 1; round += 1; onScoreRef.current(wins); fuse = Math.max(6, 9 - round * 0.7);
+            bombIdx = alive[Math.floor(Math.random() * alive.length)];
+          }
         }
         fx.step(dt);
       }
 
       const shk = fx.shakeOffset();
       drawArenaFrame(ctx, vp, VW, VH, shk.x, shk.y);
-      ctx.fillStyle = '#090D16'; ctx.fillRect(0, 0, VW, VH);
-      ctx.fillStyle = '#1E293B'; ctx.beginPath(); ctx.arc(VW / 2, VH / 2, ringR, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#E05A47'; ctx.lineWidth = 6; ctx.stroke();
-
+      ctx.fillStyle = '#09111E'; ctx.fillRect(0, 0, VW, VH);
+      ctx.strokeStyle = 'rgba(229,193,123,0.08)'; ctx.lineWidth = 1;
+      for (let gx = 0; gx < VW; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, VH); ctx.stroke(); }
+      for (let gy = 0; gy < VH; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(VW, gy); ctx.stroke(); }
+      for (const w of walls) {
+        ctx.fillStyle = '#1E293B'; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#E5C17B'; ctx.lineWidth = 3; ctx.stroke();
+      }
       fighters.forEach((f, idx) => {
-        if (f.alive) drawGlossySphere(ctx, f.x, f.y, 23, f.color, { number: String(idx + 1) });
+        if (!f.alive) return;
+        if (idx === bombIdx) {
+          ctx.strokeStyle = Math.floor(now / 120) % 2 === 0 ? '#EF4444' : '#FDE047';
+          ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(f.x, f.y, 31, 0, Math.PI * 2); ctx.stroke();
+        }
+        drawGlossySphere(ctx, f.x, f.y, 22, f.color, { number: String(idx + 1) });
       });
+      ctx.fillStyle = 'rgba(8,17,24,0.85)'; ctx.beginPath(); ctx.roundRect(VW / 2 - 58, 18, 116, 36, 12); ctx.fill();
+      ctx.fillStyle = fuse < 3 ? '#EF4444' : '#FDE047'; ctx.font = '900 20px "Cairo", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`💣 ${Math.max(0, fuse).toFixed(1)}s`, VW / 2, 43);
       fx.render(ctx);
       ctx.restore();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); };
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); canvas.removeEventListener('pointerdown', onD); window.removeEventListener('pointermove', onM); window.removeEventListener('pointerup', onU); };
   }, [resetSignal, difficulty]);
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-[#07111A]">
       <div className="relative min-h-0 flex-1"><canvas ref={canvasRef} className="block h-full w-full touch-none" /></div>
       <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-[#E5C17B]/20 bg-[#081219] p-2">
-        <button type="button" onClick={() => { soundEngine.unlock(); dashRef.current = 0; }} className="h-11 rounded-xl bg-[#38BDF8] text-xs font-extrabold text-[#0B161E] active:scale-95">اندفاع لاعب 1</button>
-        <button type="button" onClick={() => { soundEngine.unlock(); dashRef.current = 1; }} className="h-11 rounded-xl bg-[#E05A47] text-xs font-extrabold text-white active:scale-95">اندفاع لاعب 2</button>
+        <button type="button" onClick={() => { soundEngine.unlock(); dashRef.current = 0; }} className="h-11 rounded-xl bg-[#38BDF8] text-xs font-extrabold text-[#0B161E] active:scale-95">اندفاع سريع (1)</button>
+        <button type="button" onClick={() => { soundEngine.unlock(); dashRef.current = 1; }} className="h-11 rounded-xl bg-[#E05A47] text-xs font-extrabold text-white active:scale-95">اندفاع سريع (2)</button>
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ export function fitViewport(canvas: HTMLCanvasElement, vw: number, vh: number): 
   const rect = parent.getBoundingClientRect();
   const w = Math.max(1, rect.width);
   const h = Math.max(1, rect.height);
-  const maxDpr = w < 640 ? 1.5 : 2;
+  const maxDpr = w < 480 ? 1.75 : 2;
   const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
@@ -26,24 +26,169 @@ export function fitViewport(canvas: HTMLCanvasElement, vw: number, vh: number): 
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'low';
+    ctx.imageSmoothingQuality = 'high';
   }
   const scale = Math.min(w / vw, h / vh);
   return { scale, ox: (w - vw * scale) * 0.5, oy: (h - vh * scale) * 0.5, dpr, w, h };
 }
 
-export function diffFactor(d: Difficulty): { speed: number; ai: number; mult: number; tight: number } {
-  if (d === 'pro') return { speed: 1.38, ai: 1.45, mult: 2, tight: 0.78 };
-  if (d === 'hard') return { speed: 1.18, ai: 1.22, mult: 1.5, tight: 0.89 };
-  return { speed: 1, ai: 1, mult: 1, tight: 1 };
+export function diffFactor(d: Difficulty, stage = 1): { speed: number; ai: number; mult: number; tight: number } {
+  const s = Math.max(1, Math.min(10, stage));
+  const stSpd = 1 + (s - 1) * 0.08;
+  const stAi = 1 + (s - 1) * 0.07;
+  if (d === 'pro') return { speed: 1.38 * stSpd, ai: 1.45 * stAi, mult: 2 + (s - 1) * 0.2, tight: Math.max(0.55, 0.78 - (s - 1) * 0.02) };
+  if (d === 'hard') return { speed: 1.18 * stSpd, ai: 1.22 * stAi, mult: 1.5 + (s - 1) * 0.15, tight: Math.max(0.62, 0.89 - (s - 1) * 0.02) };
+  return { speed: stSpd, ai: stAi, mult: 1 + (s - 1) * 0.1, tight: Math.max(0.68, 1 - (s - 1) * 0.02) };
 }
 
-// Cached procedural surface patterns (felt, hardwood, grass, slate, sand)
+export function stageSpeedScale(stage?: number): number {
+  const s = Math.max(1, Math.min(10, stage ?? 1));
+  return 1 + (s - 1) * 0.085;
+}
+
+// Engine v2.0 Anti-Stick Physics Solver: prevents pucks/balls from ever sticking in corners or under paddles
+export function applyAntiStickBall(
+  ball: { x: number; y: number; vx: number; vy: number; r: number },
+  bounds: { left: number; right: number; top: number; bottom: number },
+  opts?: {
+    restitution?: number;
+    cornerRadius?: number;
+    minSpeed?: number;
+    inGoalX?: boolean;
+    onWallHit?: (speed: number) => void;
+  }
+): { hitWall: boolean; hitTopGoal: boolean; hitBotGoal: boolean } {
+  const rest = opts?.restitution ?? 0.92;
+  const corner = opts?.cornerRadius ?? 42;
+  const minSpd = opts?.minSpeed ?? 120;
+  let hitWall = false;
+  let hitTopGoal = false;
+  let hitBotGoal = false;
+
+  const l = bounds.left + ball.r;
+  const r = bounds.right - ball.r;
+  const t = bounds.top + ball.r;
+  const b = bounds.bottom - ball.r;
+
+  if (ball.x < l) {
+    ball.x = l + 0.5;
+    ball.vx = Math.max(Math.abs(ball.vx) * rest, 95);
+    hitWall = true;
+  } else if (ball.x > r) {
+    ball.x = r - 0.5;
+    ball.vx = -Math.max(Math.abs(ball.vx) * rest, 95);
+    hitWall = true;
+  }
+
+  if (ball.y < t) {
+    if (opts?.inGoalX) {
+      hitTopGoal = true;
+    } else {
+      ball.y = t + 0.5;
+      ball.vy = Math.max(Math.abs(ball.vy) * rest, 95);
+      hitWall = true;
+    }
+  } else if (ball.y > b) {
+    if (opts?.inGoalX) {
+      hitBotGoal = true;
+    } else {
+      ball.y = b - 0.5;
+      ball.vy = -Math.max(Math.abs(ball.vy) * rest, 95);
+      hitWall = true;
+    }
+  }
+
+  // Diagonal rounded corner bevel deflection (eliminates corner trapping forever!)
+  const cx = (bounds.left + bounds.right) * 0.5;
+  const cy = (bounds.top + bounds.bottom) * 0.5;
+  const inCornerZone =
+    (ball.x < l + corner || ball.x > r - corner) &&
+    (ball.y < t + corner || ball.y > b - corner);
+  if (inCornerZone && !hitTopGoal && !hitBotGoal) {
+    const dx = cx - ball.x;
+    const dy = cy - ball.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const spd = Math.hypot(ball.vx, ball.vy);
+    if (spd < minSpd) {
+      ball.vx += (dx / d) * (minSpd + 90);
+      ball.vy += (dy / d) * (minSpd + 90);
+    } else {
+      // Gentle inward deflection away from dead corner
+      ball.vx += (dx / d) * 42;
+      ball.vy += (dy / d) * 42;
+    }
+  }
+
+  if (hitWall && opts?.onWallHit) {
+    opts.onWallHit(Math.hypot(ball.vx, ball.vy));
+  }
+  return { hitWall, hitTopGoal, hitBotGoal };
+}
+
+export function drawRadialGlow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  alpha = 0.28
+): void {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(x, y, r * 0.08, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Engine v3.0 Ultra additive bloom orb for plasma, fire, neon & headlights
+export function drawBloomOrb(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  alpha = 0.45
+): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, '#FFFFFF');
+  g.addColorStop(0.28, color);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Engine v3.0 Ultra atmospheric vignette / cinematic lighting overlay
+export function drawSpotlightVignette(
+  ctx: CanvasRenderingContext2D,
+  vw: number,
+  vh: number,
+  alpha = 0.34
+): void {
+  const g = ctx.createRadialGradient(vw * 0.5, vh * 0.46, vw * 0.18, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
+  g.addColorStop(0, 'rgba(255,255,255,0.03)');
+  g.addColorStop(0.65, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(2,6,12,${alpha})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, vw, vh);
+}
+
+// Cached procedural surface patterns (felt, hardwood, grass, slate, sand, lane, carbon, marble, ice, lava, asphalt)
 const patternCache = new Map<string, CanvasPattern | null>();
 
 export function getSurfacePattern(
   ctx: CanvasRenderingContext2D,
-  kind: 'felt' | 'wood' | 'grass' | 'slate' | 'sand' | 'lane'
+  kind: 'felt' | 'wood' | 'grass' | 'slate' | 'sand' | 'lane' | 'carbon' | 'marble' | 'ice' | 'lava' | 'asphalt'
 ): CanvasPattern | null {
   if (patternCache.has(kind)) return patternCache.get(kind) ?? null;
   if (typeof document === 'undefined') return null;
@@ -104,6 +249,33 @@ export function getSurfacePattern(
       octx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,220,0.22)' : 'rgba(90,65,25,0.16)';
       octx.fillRect(Math.random() * 64, Math.random() * 64, 1.5, 1.5);
     }
+  } else if (kind === 'carbon') {
+    off.width = 24; off.height = 24;
+    octx.fillStyle = '#0B121B'; octx.fillRect(0, 0, 24, 24);
+    octx.fillStyle = '#182433'; octx.fillRect(0, 0, 12, 12); octx.fillRect(12, 12, 12, 12);
+    octx.fillStyle = 'rgba(255,255,255,0.04)'; octx.fillRect(0, 0, 12, 4); octx.fillRect(12, 12, 12, 4);
+  } else if (kind === 'marble') {
+    off.width = 128; off.height = 128;
+    octx.fillStyle = '#18222F'; octx.fillRect(0, 0, 128, 128);
+    octx.strokeStyle = 'rgba(229,193,123,0.12)'; octx.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) {
+      octx.beginPath(); octx.moveTo(Math.random() * 128, 0);
+      octx.bezierCurveTo(Math.random() * 128, 42, Math.random() * 128, 86, Math.random() * 128, 128);
+      octx.stroke();
+    }
+  } else if (kind === 'ice') {
+    off.width = 96; off.height = 96;
+    octx.fillStyle = '#D9F1FC'; octx.fillRect(0, 0, 96, 96);
+    octx.strokeStyle = 'rgba(255,255,255,0.65)'; octx.lineWidth = 1;
+    for (let i = 0; i < 16; i++) { octx.beginPath(); const x = Math.random() * 96, y = Math.random() * 96; octx.moveTo(x, y); octx.lineTo(x + 18, y + 6); octx.stroke(); }
+  } else if (kind === 'lava') {
+    off.width = 96; off.height = 96;
+    octx.fillStyle = '#3B0A08'; octx.fillRect(0, 0, 96, 96);
+    for (let i = 0; i < 20; i++) { octx.fillStyle = i % 2 === 0 ? 'rgba(249,115,22,0.34)' : 'rgba(253,224,71,0.18)'; octx.beginPath(); octx.arc(Math.random() * 96, Math.random() * 96, 4 + Math.random() * 10, 0, Math.PI * 2); octx.fill(); }
+  } else if (kind === 'asphalt') {
+    off.width = 64; off.height = 64;
+    octx.fillStyle = '#1E2530'; octx.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 320; i++) { octx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.09)'; octx.fillRect(Math.random() * 64, Math.random() * 64, 1.5, 1.5); }
   } else {
     off.width = 96; off.height = 96;
     octx.fillStyle = '#12222C';
@@ -243,15 +415,17 @@ export class JuiceFX {
         life: maxLife, maxLife, r: 2 + Math.random() * 3.2, color, gravity,
       });
     }
-    if (this.particles.length > 140) this.particles.splice(0, this.particles.length - 140);
+    if (this.particles.length > 240) this.particles.splice(0, this.particles.length - 240);
   }
 
   ring(x: number, y: number, maxR: number, color: string): void {
     this.rings.push({ x, y, r: 6, maxR, life: 0.32, maxLife: 0.32, color });
+    if (this.rings.length > 24) this.rings.splice(0, this.rings.length - 24);
   }
 
   text(x: number, y: number, text: string, color = '#E5C17B', size = 22): void {
     this.texts.push({ x, y, vy: -52, text, color, size, life: 0.85, maxLife: 0.85 });
+    if (this.texts.length > 18) this.texts.splice(0, this.texts.length - 18);
   }
 
   kickShake(amount: number): void {
@@ -332,21 +506,44 @@ export class JuiceFX {
 export function drawArenaFrame(ctx: CanvasRenderingContext2D, vp: Viewport, vw: number, vh: number, shakeX = 0, shakeY = 0): void {
   ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
 
-  ctx.fillStyle = '#07111A';
+  ctx.fillStyle = '#050C12';
   ctx.fillRect(0, 0, vp.w, vp.h);
 
   ctx.save();
   ctx.translate(vp.ox + shakeX, vp.oy + shakeY);
   ctx.scale(vp.scale, vp.scale);
 
-  // Clean metallic brass frame with crisp inner arena clip
-  ctx.fillStyle = '#070F16';
-  ctx.strokeStyle = 'rgba(229, 193, 123, 0.45)';
-  ctx.lineWidth = 3;
+  // Engine v3.0 Ultra brushed gold beveled outer housing + deep ambient drop shadow + corner brass rivets
+  ctx.fillStyle = '#04090E';
   ctx.beginPath();
-  ctx.roundRect(8, 8, vw - 16, vh - 16, 16);
+  ctx.roundRect(2, 4, vw - 4, vh - 4, 22);
+  ctx.fill();
+
+  const rim = ctx.createLinearGradient(0, 0, vw, vh);
+  rim.addColorStop(0, '#F6DDA2');
+  rim.addColorStop(0.5, '#C59A4B');
+  rim.addColorStop(1, '#F6DDA2');
+  ctx.fillStyle = '#070F16';
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.roundRect(6, 6, vw - 12, vh - 12, 18);
   ctx.fill();
   ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 248, 228, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(9, 9, vw - 18, vh - 18, 15);
+  ctx.stroke();
+
+  // Corner brass rivets for console-grade realism
+  for (const [rx, ry] of [[18, 18], [vw - 18, 18], [18, vh - 18], [vw - 18, vh - 18]]) {
+    ctx.fillStyle = 'rgba(229, 193, 123, 0.68)';
+    ctx.beginPath(); ctx.arc(rx, ry, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.beginPath(); ctx.arc(rx - 0.8, ry - 0.8, 1, 0, Math.PI * 2); ctx.fill();
+  }
 
   ctx.beginPath();
   ctx.roundRect(10, 10, vw - 20, vh - 20, 14);

@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronUp, RotateCcw, Star, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronUp, Lock, Play, RotateCcw, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { ClassicGames } from '../games/board/ClassicGames';
 import { ExtraBrainGames } from '../games/board/ExtraBrainGames';
 import { NumberGames } from '../games/board/NumberGames';
@@ -18,15 +18,23 @@ import { UltraAdventureGames } from '../games/ultra/UltraAdventureGames';
 import { UltraCombatGames } from '../games/ultra/UltraCombatGames';
 import { UltraRacingGames } from '../games/ultra/UltraRacingGames';
 import { UltraSportsPartyGames } from '../games/ultra/UltraSportsPartyGames';
+import { MegaActionArena } from '../games/mega/MegaActionArena';
+import { MegaSportsSkills } from '../games/mega/MegaSportsSkills';
+import { MegaStrategyParty } from '../games/mega/MegaStrategyParty';
+import { ApexActionPack } from '../games/ultra100/ApexActionPack';
+import { ApexSportsPack } from '../games/ultra100/ApexSportsPack';
+import { ApexStrategyPack } from '../games/ultra100/ApexStrategyPack';
+import { ReplacedSevenPack } from '../games/ultra100/ReplacedSevenPack';
 import { MultiplayerArenaGames } from '../games/realistic/MultiplayerArenaGames';
 import { SportsFieldGames } from '../games/realistic/SportsFieldGames';
 import { SportsTableGames } from '../games/realistic/SportsTableGames';
-import { DIFFICULTY_META } from '../hub/catalog';
+import { CATEGORY_LABELS, DIFFICULTY_META } from '../hub/catalog';
 import { Difficulty, GameDef } from '../hub/types';
 
 interface GameHostProps {
   game: GameDef;
   bestScore: number;
+  unlockedLevel: number;
   isFavorite: boolean;
   muted: boolean;
   difficulty: Difficulty;
@@ -36,17 +44,20 @@ interface GameHostProps {
   onBack: () => void;
   onNext: () => void;
   onRecordScore: (game: GameDef, score: number) => void;
+  onUnlockLevel: (game: GameDef, nextLevel: number) => void;
 }
 
 interface FinishState {
   won: boolean;
   score: number;
   subtitle?: string;
+  unlockedNext?: number;
 }
 
 export const GameHost: React.FC<GameHostProps> = ({
   game,
   bestScore,
+  unlockedLevel,
   isFavorite,
   muted,
   difficulty,
@@ -56,7 +67,11 @@ export const GameHost: React.FC<GameHostProps> = ({
   onBack,
   onNext,
   onRecordScore,
+  onUnlockLevel,
 }) => {
+  const safeUnlocked = Math.max(1, Math.min(10, unlockedLevel || 1));
+  const [hasStarted, setHasStarted] = useState(false);
+  const [selectedLevel, setSelectedLevel] = useState(safeUnlocked);
   const [score, setScore] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
   const [finishState, setFinishState] = useState<FinishState | null>(null);
@@ -79,21 +94,47 @@ export const GameHost: React.FC<GameHostProps> = ({
   const handleFinish = useCallback(
     (res: { won: boolean; score: number; subtitle?: string }) => {
       setScore(res.score);
-      setFinishState({ won: res.won, score: res.score, subtitle: res.subtitle });
+      const canUnlock = res.won || res.score > 0;
+      let unlockedNext: number | undefined;
+      if (canUnlock && selectedLevel < 10) {
+        const nextLvl = selectedLevel + 1;
+        onUnlockLevel(game, nextLvl);
+        unlockedNext = nextLvl;
+      }
+      setFinishState({ won: res.won, score: res.score, subtitle: res.subtitle, unlockedNext });
       onRecordScore(game, res.score);
     },
-    [game, onRecordScore]
+    [game, onRecordScore, onUnlockLevel, selectedLevel]
   );
+
+  const startGame = (lvl = selectedLevel) => {
+    setSelectedLevel(Math.max(1, Math.min(10, lvl)));
+    setFinishState(null);
+    setScore(0);
+    setResetSignal((n) => n + 1);
+    setHasStarted(true);
+  };
 
   const restart = () => {
     setFinishState(null);
     setScore(0);
     setResetSignal((n) => n + 1);
+    setHasStarted(true);
+  };
+
+  const playNextLevel = () => {
+    const nextLvl = Math.min(10, selectedLevel + 1);
+    setSelectedLevel(nextLvl);
+    setFinishState(null);
+    setScore(0);
+    setResetSignal((n) => n + 1);
+    setHasStarted(true);
   };
 
   const nextGame = () => {
     setFinishState(null);
     setScore(0);
+    setHasStarted(false);
     onNext();
   };
 
@@ -101,15 +142,74 @@ export const GameHost: React.FC<GameHostProps> = ({
     const order: Difficulty[] = ['normal', 'hard', 'pro'];
     const next = order[(order.indexOf(difficulty) + 1) % order.length];
     onChangeDifficulty(next);
-    setFinishState(null);
-    setScore(0);
-    setResetSignal((n) => n + 1);
+    if (hasStarted) {
+      setFinishState(null);
+      setScore(0);
+      setResetSignal((n) => n + 1);
+    }
   };
 
   const renderEngine = () => {
-    const props = { game, bestScore, resetSignal, difficulty, onScoreChange: handleScore, onFinish: handleFinish };
+    const props = { game, bestScore, resetSignal, difficulty, level: selectedLevel, onScoreChange: handleScore, onFinish: handleFinish };
 
     switch (game.engine) {
+      case 'cyberDroneRace':
+      case 'submarineAbyss':
+      case 'volcanoHeliRescue':
+      case 'hoverboardSky':
+      case 'snookerMaster':
+      case 'archeryWindPro':
+      case 'freeThrowArena':
+        return <ReplacedSevenPack {...props} />;
+      case 'gravityMaze':
+      case 'asteroidMiner':
+      case 'rhythmBlade':
+      case 'craneStackPro':
+      case 'shieldWall':
+      case 'magmaBridge':
+      case 'stealthLaser':
+      case 'orbitalSling':
+        return <ApexActionPack {...props} />;
+      case 'cyclingSprint':
+      case 'rowingRegatta':
+      case 'fencingDuel':
+      case 'weightLiftPro':
+      case 'discThrow':
+      case 'waterPoloStrike':
+      case 'dartboard301':
+        return <ApexSportsPack {...props} />;
+      case 'pipeFlow':
+      case 'safeCracker':
+      case 'trafficDirector':
+      case 'alchemyMatch':
+      case 'sheepHerder':
+      case 'solarBalance':
+      case 'grandMasterChess':
+        return <ApexStrategyPack {...props} />;
+      case 'droneTunnel':
+      case 'grapplingHook':
+      case 'bombSquad':
+      case 'laserBounce':
+      case 'turretRail':
+      case 'wreckingBall':
+      case 'lavaFloorEscape':
+      case 'meteorShield':
+        return <MegaActionArena {...props} />;
+      case 'penaltyKeeper':
+      case 'tableFootball':
+      case 'baseballHomeRun':
+      case 'golfDrive':
+      case 'boxingBag':
+      case 'skiJump':
+      case 'curlingIce':
+        return <MegaSportsSkills {...props} />;
+      case 'dominoChain':
+      case 'castleSiege':
+      case 'fishingMaster':
+      case 'subwaySwitch':
+      case 'memoryDuel':
+      case 'captureFlag':
+        return <MegaStrategyParty {...props} />;
       case 'motoHighway':
       case 'rallyDunes':
       case 'f1Apex':
@@ -258,6 +358,18 @@ export const GameHost: React.FC<GameHostProps> = ({
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <button
             type="button"
+            onClick={() => {
+              setFinishState(null);
+              setHasStarted(false);
+            }}
+            title="اختيار المرحلة"
+            className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border border-[#E5C17B]/40 bg-[#E5C17B]/12 px-2 text-[10px] font-extrabold text-[#E5C17B] hover:border-[#E5C17B] sm:h-10 sm:px-2.5 sm:text-[11px]"
+          >
+            <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            <span>م{selectedLevel}/10</span>
+          </button>
+          <button
+            type="button"
             onClick={cycleDifficulty}
             title="اضغط لتغيير مستوى الصعوبة"
             className={`inline-flex h-8 items-center whitespace-nowrap rounded-xl border px-2 text-[10px] font-extrabold sm:h-10 sm:px-2.5 sm:text-[11px] ${
@@ -297,14 +409,111 @@ export const GameHost: React.FC<GameHostProps> = ({
         </div>
       </header>
 
-      <main className="relative min-h-0 w-full flex-1 overflow-hidden">{renderEngine()}</main>
+      <main className="relative min-h-0 w-full flex-1 overflow-hidden">
+        {hasStarted ? (
+          renderEngine()
+        ) : (
+          <div className="flex h-full w-full items-center justify-center overflow-y-auto bg-[radial-gradient(circle_at_50%_18%,rgba(229,193,123,0.16),rgba(8,18,25,0.96)_62%)] p-4 sm:p-6">
+            <div className="animate-modal-enter w-full max-w-md rounded-3xl border border-[#E5C17B]/35 bg-[#0C1922]/95 p-5 text-center shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-md sm:p-7">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-[#E5C17B]/70 text-4xl font-extrabold text-[#0B161E] shadow-[0_10px_28px_rgba(0,0,0,0.5)]"
+                style={{ background: `radial-gradient(circle at 30% 25%, #FFFFFF, ${game.accent} 48%, ${game.accent})` }}>
+                {game.symbol}
+              </div>
+
+              <div className="mt-3 text-[11px] font-bold text-[#E5C17B] tabular-nums">
+                #{String(game.id).padStart(2, '0')} · {CATEGORY_LABELS[game.category] ?? game.category}
+                {game.players && game.players !== '1' ? ` · ${game.players} لاعب` : ''}
+                {' · '}Engine v3.0
+              </div>
+
+              <h2 className="mt-1 text-2xl font-extrabold text-[#F4EFE6]">{game.title}</h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#F4EFE6]/80 sm:text-sm">{game.goal}</p>
+              {game.hint && (
+                <div className="mt-2.5 rounded-xl border border-[#E5C17B]/20 bg-[#122634]/80 px-3 py-2 text-[11px] font-semibold text-[#E5C17B]">
+                  طريقة اللعب: {game.hint}
+                </div>
+              )}
+
+              {/* Difficulty Toggle */}
+              <div className="mt-4 flex items-center justify-center gap-1.5">
+                {(['normal', 'hard', 'pro'] as Difficulty[]).map((d) => {
+                  const active = difficulty === d;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => onChangeDifficulty(d)}
+                      className={`min-h-[36px] flex-1 rounded-xl border px-2 text-xs font-extrabold transition-colors ${
+                        active
+                          ? 'border-[#E5C17B] bg-[#E5C17B] text-[#0B161E]'
+                          : 'border-[#E5C17B]/20 bg-[#10202A] text-[#F4EFE6]/75 hover:border-[#E5C17B]/50'
+                      }`}
+                    >
+                      {DIFFICULTY_META[d].label} ({DIFFICULTY_META[d].badge})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Stage Selector 1..10 */}
+              <div className="mt-4 text-right">
+                <div className="mb-2 flex items-center justify-between text-[11px] font-bold">
+                  <span className="text-[#F4EFE6]/85">اختر المرحلة</span>
+                  <span className="text-[#E5C17B] tabular-nums">المفتوحة: {safeUnlocked} / 10</span>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {Array.from({ length: 10 }, (_, idx) => idx + 1).map((lvl) => {
+                    const unlocked = lvl <= safeUnlocked;
+                    const active = selectedLevel === lvl;
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        disabled={!unlocked}
+                        onClick={() => setSelectedLevel(lvl)}
+                        className={`flex h-10 items-center justify-center gap-0.5 rounded-xl border text-xs font-extrabold tabular-nums transition-all ${
+                          active
+                            ? 'scale-105 border-[#FFF4DC] bg-gradient-to-b from-[#F5D793] to-[#C89B49] text-[#0B161E] shadow-lg'
+                            : unlocked
+                            ? 'border-[#E5C17B]/40 bg-[#132634] text-[#F4EFE6] hover:border-[#E5C17B]'
+                            : 'cursor-not-allowed border-white/10 bg-[#09131A] text-[#F4EFE6]/30'
+                        }`}
+                      >
+                        {unlocked ? <span>{lvl}</span> : <Lock className="h-3.5 w-3.5" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Primary Start Button */}
+              <button
+                type="button"
+                onClick={() => startGame(selectedLevel)}
+                className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#F7DB9C] via-[#E5C17B] to-[#C89B49] text-base font-extrabold text-[#0B161E] shadow-[0_8px_24px_rgba(229,193,123,0.35)] transition-transform hover:brightness-105 active:scale-95"
+              >
+                <Play className="h-5 w-5 fill-[#0B161E]" />
+                <span>ابدأ اللعب — المرحلة {selectedLevel}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onBack}
+                className="mt-2.5 flex min-h-[38px] w-full items-center justify-center rounded-xl text-xs font-bold text-[#F4EFE6]/65 hover:bg-white/5 hover:text-[#F4EFE6]"
+              >
+                العودة إلى كل الألعاب (100)
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
 
       {/* Non-overlapping objective & control strip — wraps cleanly on mobile */}
-      {!finishState && (
+      {hasStarted && !finishState && (
         showGoal ? (
           <footer className="z-20 flex shrink-0 items-center justify-between gap-2 border-t border-[#E5C17B]/15 bg-[#081219]/95 px-2.5 py-1.5 sm:px-5 sm:py-2">
             <div className="min-w-0 flex-1 whitespace-normal break-words text-center text-[11px] leading-snug sm:text-xs">
-              <span className="font-bold text-[#E5C17B]">الهدف: {game.goal}</span>
+              <span className="font-bold text-[#E5C17B]">المرحلة {selectedLevel} · الهدف: {game.goal}</span>
               {game.hint && (
                 <span className="mt-0.5 block text-[10px] font-medium text-[#F4EFE6]/70 sm:mt-0 sm:mr-2 sm:inline sm:text-[11px]">
                   {game.hint}
@@ -340,8 +549,14 @@ export const GameHost: React.FC<GameHostProps> = ({
             <h2 className={`text-2xl font-extrabold ${finishState.won ? 'text-[#34D399]' : 'text-[#F4EFE6]'}`}>
               {finishState.won ? 'أحسنت!' : 'انتهت الجولة'}
             </h2>
+            {finishState.unlockedNext && (
+              <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-[#34D399]/15 px-2.5 py-1 text-[11px] font-extrabold text-[#34D399]">
+                <Trophy className="h-3.5 w-3.5" />
+                <span>تم فتح المرحلة {finishState.unlockedNext}!</span>
+              </div>
+            )}
             {finishState.subtitle && <p className="mt-1.5 text-sm text-[#F4EFE6]/75">{finishState.subtitle}</p>}
-            <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-[#E5C17B]/15 bg-[#0B161E]/75 p-3.5">
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[#E5C17B]/15 bg-[#0B161E]/75 p-3.5">
               <div>
                 <div className="text-[11px] text-[#F4EFE6]/55">{game.scoreLabel}</div>
                 <div className="mt-0.5 text-2xl font-extrabold text-[#F4EFE6] tabular-nums">{finishState.score}</div>
@@ -356,16 +571,26 @@ export const GameHost: React.FC<GameHostProps> = ({
               </div>
             </div>
             <div className="mt-5 flex flex-col gap-2">
+              {finishState.unlockedNext && (
+                <button
+                  type="button"
+                  onClick={playNextLevel}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#34D399] to-[#059669] text-sm font-extrabold text-[#062016] shadow-lg active:scale-95"
+                >
+                  <span>المرحلة التالية ({finishState.unlockedNext})</span>
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              )}
               <button type="button" onClick={restart} className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#E5C17B] text-sm font-extrabold text-[#0B161E] active:scale-95">
                 <RotateCcw className="h-4 w-4" />
-                <span>إعادة اللعب</span>
+                <span>إعادة المرحلة {selectedLevel}</span>
               </button>
               <button type="button" onClick={nextGame} className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5C17B]/25 bg-[#162936] text-sm font-semibold text-[#F4EFE6] hover:bg-[#1E3646]">
                 <span>اللعبة التالية</span>
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <button type="button" onClick={onBack} className="flex min-h-[42px] w-full items-center justify-center rounded-xl text-xs font-semibold text-[#F4EFE6]/70 hover:bg-white/5 hover:text-[#F4EFE6]">
-                كل الألعاب (58)
+                كل الألعاب (100)
               </button>
             </div>
           </div>

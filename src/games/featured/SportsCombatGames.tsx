@@ -398,7 +398,7 @@ const RingWrestlingGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
       )}
 
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
 
       {/* Non-overlapping touch combat controls bar */}
@@ -574,8 +574,8 @@ const SoccerMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
           const dy = (keys.has('s') || keys.has('S') || (!twoPlayer && keys.has('ArrowDown')) ? 1 : 0) - (keys.has('w') || keys.has('W') || (!twoPlayer && keys.has('ArrowUp')) ? 1 : 0);
           p1.x += dx * 305 * dt; p1.y += dy * 305 * dt;
         }
-        p1.x = Math.max(pitchL + p1.r, Math.min(pitchR - p1.r, p1.x));
-        p1.y = Math.max(pitchT + 86, Math.min(pitchB - 46, p1.y));
+        p1.x = Math.max(pitchL + 38, Math.min(pitchR - 38, p1.x));
+        p1.y = Math.max(pitchT + 86, Math.min(pitchB - 54, p1.y));
         p1.vx = (p1.x - ox1) / dt; p1.vy = (p1.y - oy1) / dt;
 
         const ox2 = p2.x; const oy2 = p2.y;
@@ -592,8 +592,8 @@ const SoccerMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
           p2.x += (tx - p2.x) * Math.min(1, dt * 4.1 * df.ai);
           p2.y += (ty - p2.y) * Math.min(1, dt * 3.6 * df.ai);
         }
-        p2.x = Math.max(pitchL + p2.r, Math.min(pitchR - p2.r, p2.x));
-        p2.y = Math.max(pitchT + 46, Math.min(pitchB - 86, p2.y));
+        p2.x = Math.max(pitchL + 38, Math.min(pitchR - 38, p2.x));
+        p2.y = Math.max(pitchT + 54, Math.min(pitchB - 86, p2.y));
         p2.vx = (p2.x - ox2) / dt; p2.vy = (p2.y - oy2) / dt;
         collidePlayers();
 
@@ -604,8 +604,15 @@ const SoccerMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
 
         ball.x += ball.vx * dt;
         ball.y += ball.vy * dt;
-        ball.vx *= Math.pow(0.28, dt);
-        ball.vy *= Math.pow(0.28, dt);
+        ball.vx *= Math.pow(0.32, dt);
+        ball.vy *= Math.pow(0.32, dt);
+        // Anti-stick corner rescue so ball never stays pinned in stadium corners
+        const inCorner = (ball.x < pitchL + 56 || ball.x > pitchR - 56) && (ball.y < pitchT + 56 || ball.y > pitchB - 56);
+        if (inCorner) {
+          const dxC = VW / 2 - ball.x; const dyC = VH / 2 - ball.y; const dC = Math.hypot(dxC, dyC) || 1;
+          ball.vx += (dxC / dC) * 180 * dt + (dxC / dC) * 14;
+          ball.vy += (dyC / dC) * 180 * dt + (dyC / dC) * 14;
+        }
         if (Math.hypot(ball.vx, ball.vy) > 190) {
           ballTrail.push({ x: ball.x, y: ball.y });
           if (ballTrail.length > 9) ballTrail.shift();
@@ -613,8 +620,8 @@ const SoccerMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
           ballTrail.shift();
         }
 
-        if (ball.x < pitchL + ball.r) { ball.x = pitchL + ball.r; ball.vx = Math.abs(ball.vx) * 0.85; soundEngine.woodTap(0.8); }
-        if (ball.x > pitchR - ball.r) { ball.x = pitchR - ball.r; ball.vx = -Math.abs(ball.vx) * 0.85; soundEngine.woodTap(0.8); }
+        if (ball.x < pitchL + ball.r) { ball.x = pitchL + ball.r + 0.5; ball.vx = Math.max(Math.abs(ball.vx) * 0.88, 95); soundEngine.woodTap(0.8); }
+        if (ball.x > pitchR - ball.r) { ball.x = pitchR - ball.r - 0.5; ball.vx = -Math.max(Math.abs(ball.vx) * 0.88, 95); soundEngine.woodTap(0.8); }
 
         const inGoalX = Math.abs(ball.x - VW / 2) < goalW / 2 - ball.r * 0.35;
         if (ball.y < pitchT + ball.r) {
@@ -817,7 +824,7 @@ const SoccerMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
         </div>
       </div>
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
     </div>
   );

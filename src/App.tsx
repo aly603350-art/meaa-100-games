@@ -94,6 +94,21 @@ export default function App() {
     [persist]
   );
 
+  const handleUnlockLevel = useCallback(
+    (game: GameDef, nextLevel: number) => {
+      const clamped = Math.max(1, Math.min(10, nextLevel));
+      persist((prev) => {
+        const curr = prev.levels[game.id] ?? 1;
+        if (clamped <= curr) return prev;
+        return {
+          ...prev,
+          levels: { ...prev.levels, [game.id]: clamped },
+        };
+      });
+    },
+    [persist]
+  );
+
   const handleNextGame = useCallback(() => {
     if (!activeGame) return;
     const nextId = activeGame.id >= GAMES_CATALOG.length ? 1 : activeGame.id + 1;
@@ -117,6 +132,7 @@ export default function App() {
         key={activeGame.id}
         game={activeGame}
         bestScore={stats.scores[activeGame.id] ?? 0}
+        unlockedLevel={stats.levels[activeGame.id] ?? 1}
         isFavorite={stats.favorites.includes(activeGame.id)}
         muted={stats.muted}
         difficulty={stats.difficulty}
@@ -126,6 +142,7 @@ export default function App() {
         onBack={() => setActiveGameId(null)}
         onNext={handleNextGame}
         onRecordScore={handleRecordScore}
+        onUnlockLevel={handleUnlockLevel}
       />
     );
   }

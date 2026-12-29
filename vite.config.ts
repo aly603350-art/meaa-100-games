@@ -15,9 +15,9 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'العراب — 58 لعبة واقعية',
-          short_name: 'العراب',
-          description: 'العراب — 58 لعبة حركية وواقعية فائقة السرعة تعمل بالكامل بدون إنترنت.',
+          name: 'لودو العراق — 100 لعبة مختلفة',
+          short_name: 'لودو العراق',
+          description: 'لودو العراق — 100 لعبة مختلفة بأنماط لعب فريدة ومراحل متقدمة تعمل بالكامل بدون إنترنت.',
           lang: 'ar',
           dir: 'rtl',
           theme_color: '#0E1B24',

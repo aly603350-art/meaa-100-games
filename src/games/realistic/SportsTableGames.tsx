@@ -349,7 +349,7 @@ const BilliardsGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
         </div>
       </div>
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
     </div>
   );
@@ -592,7 +592,7 @@ const BowlingGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSc
     };
   }, [resetSignal, difficulty]);
 
-  return <div className="h-full w-full touch-none select-none"><canvas ref={canvasRef} className="block h-full w-full" /></div>;
+  return <div className="h-full w-full touch-none select-none"><canvas ref={canvasRef} className="block h-full w-full touch-none" /></div>;
 };
 
 // ================= 44. MINI GOLF FIELDS (4 HOLES) =================
@@ -777,7 +777,7 @@ const MiniGolfGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onS
     };
   }, [resetSignal, difficulty]);
 
-  return <div className="h-full w-full touch-none select-none"><canvas ref={canvasRef} className="block h-full w-full" /></div>;
+  return <div className="h-full w-full touch-none select-none"><canvas ref={canvasRef} className="block h-full w-full touch-none" /></div>;
 };
 
 // ================= 47. DARTS 301 (1P / 2P) =================
@@ -941,7 +941,7 @@ const DartsGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onScor
         </div>
       </div>
       <div className="relative min-h-0 w-full flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full touch-none" />
       </div>
     </div>
   );

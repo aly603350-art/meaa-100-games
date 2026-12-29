@@ -4,6 +4,7 @@ const HUB_KEY = 'mia_100_arcade_hub_v1';
 
 const DEFAULT_HUB: HubStats = {
   scores: {},
+  levels: {},
   favorites: [],
   recent: [],
   muted: false,
@@ -20,6 +21,7 @@ export function loadHubStats(): HubStats {
     const parsed = JSON.parse(raw) as Partial<HubStats>;
     return {
       scores: parsed.scores && typeof parsed.scores === 'object' ? parsed.scores : {},
+      levels: parsed.levels && typeof parsed.levels === 'object' ? parsed.levels : {},
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites.filter((x) => typeof x === 'number') : [],
       recent: Array.isArray(parsed.recent) ? parsed.recent.filter((x) => typeof x === 'number').slice(0, 12) : [],
       muted: Boolean(parsed.muted),
