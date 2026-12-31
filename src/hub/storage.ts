@@ -5,10 +5,11 @@ const HUB_KEY = 'mia_100_arcade_hub_v1';
 const DEFAULT_HUB: HubStats = {
   scores: {},
   levels: {},
+  sessions: {},
   favorites: [],
   recent: [],
   muted: false,
-  difficulty: 'hard', // Default to engaging challenge so games never feel too easy!
+  difficulty: 'normal',
 };
 
 const isDiff = (v: unknown): v is Difficulty => v === 'normal' || v === 'hard' || v === 'pro';
@@ -19,13 +20,36 @@ export function loadHubStats(): HubStats {
     const raw = window.localStorage.getItem(HUB_KEY);
     if (!raw) return { ...DEFAULT_HUB };
     const parsed = JSON.parse(raw) as Partial<HubStats>;
+    const rawLevels = parsed.levels && typeof parsed.levels === 'object' ? parsed.levels : {};
+    const clampedLevels: Record<number, number> = {};
+    for (const [k, v] of Object.entries(rawLevels)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        clampedLevels[Number(k)] = Math.max(1, Math.min(100, Math.floor(v)));
+      }
+    }
+    const rawSessions = parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {};
+    const cleanSessions: HubStats['sessions'] = {};
+    for (const [k, v] of Object.entries(rawSessions)) {
+      if (v && typeof v === 'object' && typeof (v as { level?: unknown }).level === 'number') {
+        const s = v as { level: number; remainingSec?: number; bonusScore?: number; score?: number; combo?: number; updatedAt?: number };
+        cleanSessions[Number(k)] = {
+          level: Math.max(1, Math.min(100, Math.floor(s.level))),
+          remainingSec: Math.max(1, Math.min(60, Math.floor(s.remainingSec ?? 60))),
+          bonusScore: Math.max(0, Math.floor(s.bonusScore ?? 0)),
+          score: Math.max(0, Math.floor(s.score ?? 0)),
+          combo: Math.max(0, Math.floor(s.combo ?? 0)),
+          updatedAt: typeof s.updatedAt === 'number' ? s.updatedAt : Date.now(),
+        };
+      }
+    }
     return {
       scores: parsed.scores && typeof parsed.scores === 'object' ? parsed.scores : {},
-      levels: parsed.levels && typeof parsed.levels === 'object' ? parsed.levels : {},
+      levels: clampedLevels,
+      sessions: cleanSessions,
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites.filter((x) => typeof x === 'number') : [],
       recent: Array.isArray(parsed.recent) ? parsed.recent.filter((x) => typeof x === 'number').slice(0, 12) : [],
       muted: Boolean(parsed.muted),
-      difficulty: isDiff(parsed.difficulty) ? parsed.difficulty : 'hard',
+      difficulty: isDiff(parsed.difficulty) ? parsed.difficulty : 'normal',
     };
   } catch {
     return { ...DEFAULT_HUB };

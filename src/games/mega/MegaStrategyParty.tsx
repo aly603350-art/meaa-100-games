@@ -538,7 +538,6 @@ export const MegaStrategyParty: React.FC<GameRuntimeProps> = (props) => {
     case 'dominoChain': return <DominoChainGame {...props} />;
     case 'castleSiege': return <CastleSiegeGame {...props} />;
     case 'fishingMaster': return <FishingMasterGame {...props} />;
-    case 'subwaySwitch': return <SubwaySwitchGame {...props} />;
     case 'memoryDuel': return <MemoryDuelGame {...props} />;
     case 'captureFlag':
     default: return <CaptureFlagGame {...props} />;

@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <radialGradient id="bg" cx="50%" cy="35%" r="75%">
-      <stop offset="0%" stop-color="#13222E"/>
-      <stop offset="100%" stop-color="#060A10"/>
+      <stop offset="0%" stop-color="#172A4D"/>
+      <stop offset="100%" stop-color="#0A1428"/>
     </radialGradient>
     <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFF5D6"/>
-      <stop offset="50%" stop-color="#E5C17B"/>
-      <stop offset="100%" stop-color="#9A6F2B"/>
+      <stop offset="0%" stop-color="#FFF2C6"/>
+      <stop offset="50%" stop-color="#F4C44E"/>
+      <stop offset="100%" stop-color="#C9921F"/>
     </linearGradient>
-    <linearGradient id="emerald" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#065F46"/>
+    <linearGradient id="azure" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4FC3F7"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="6" stroke-opacity="0.45"/>
-  <path d="M256 122 L366 168 L348 310 C340 364 302 396 256 414 C210 396 172 364 164 310 L146 168 Z" fill="url(#emerald)" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="6" stroke-opacity="0.5"/>
+  <path d="M256 122 L366 168 L348 310 C340 364 302 396 256 414 C210 396 172 364 164 310 L146 168 Z" fill="url(#azure)" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
   <path d="M188 228 L212 178 L256 212 L300 178 L324 228 Z" fill="url(#gold)"/>
-  <text x="256" y="324" text-anchor="middle" font-family="Cairo, Tajawal, system-ui, sans-serif" font-size="50" font-weight="800" fill="#FFF7E2">لودو العراق</text>
+  <text x="256" y="324" text-anchor="middle" font-family="Cairo, Tajawal, system-ui, sans-serif" font-size="50" font-weight="800" fill="#F0F4FA">مدينة اللعب</text>
 </svg>

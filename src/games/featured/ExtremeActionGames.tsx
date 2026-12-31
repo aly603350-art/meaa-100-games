@@ -55,7 +55,7 @@ const DriftRacerGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, o
     let nitroActive = false;
     let score = 0;
     let driftCombo = 0;
-    let hp = 3;
+    let hp = 5;
     let invuln = 0;
     let spawnTimer = 0.7;
     let coinTimer = 1.2;
@@ -944,7 +944,7 @@ const JetFighterGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, o
     let tx = px, ty = py;
     let rollTimer = 0;
     let rollCool = 0;
-    let hp = 4;
+    let hp = 5;
     let tripleT = 0;
     let score = 0;
     let wave = 1;
@@ -1493,7 +1493,7 @@ const SpeedBoatGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
     let bvx = 0;
     let airT = 0;
     let boostT = 0;
-    let hp = 3;
+    let hp = 5;
     let invuln = 0;
     let scroll = 0;
     let speed = 320 * df.speed;
@@ -1937,7 +1937,6 @@ export const ExtremeActionGames: React.FC<GameRuntimeProps> = (props) => {
     case 'jetFighter': return <JetFighterGame {...props} />;
     case 'zombieSiege': return <ZombieSiegeGame {...props} />;
     case 'speedBoat': return <SpeedBoatGame {...props} />;
-    case 'boxingChampion':
     default:
       return <BoxingChampionGame {...props} />;
   }

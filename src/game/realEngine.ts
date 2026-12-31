@@ -1,6 +1,7 @@
 // High-precision realistic Canvas 2D rendering & physics toolkit (100% offline procedural PBR-feel)
 
 import { Difficulty } from '../hub/types';
+import { getStageBlueprint, traceStageShapePath } from './stageBlueprints';
 
 export interface Viewport {
   scale: number;
@@ -32,36 +33,72 @@ export function fitViewport(canvas: HTMLCanvasElement, vw: number, vh: number): 
   return { scale, ox: (w - vw * scale) * 0.5, oy: (h - vh * scale) * 0.5, dpr, w, h };
 }
 
-export const MAX_GAME_LEVEL = 500;
+export const MAX_GAME_LEVEL = 100;
+
+let activeStageGlobal = 1;
+let activeGameIdGlobal = 1;
+
+export function setActiveStage(stage = 1, gameId = 1): void {
+  activeStageGlobal = clampStage(stage);
+  activeGameIdGlobal = Math.max(1, Math.floor(gameId) || 1);
+}
+
+export function getActiveStage(): number {
+  return activeStageGlobal;
+}
+
+export function getActiveGameId(): number {
+  return activeGameIdGlobal;
+}
 
 export function clampStage(stage = 1): number {
   return Math.max(1, Math.min(MAX_GAME_LEVEL, Math.floor(stage) || 1));
 }
 
-// Smoothly maps stage 1..500 onto balanced difficulty tier 1..10
-export function effStage(stage = 1): number {
-  const s = clampStage(stage);
-  if (s <= 1) return 1;
-  return 1 + (9 * Math.log1p((s - 1) * 0.04)) / Math.log1p((MAX_GAME_LEVEL - 1) * 0.04);
+// Progressive tier across stages 1..100 (rises unmistakably from 1.0 to 5.7 with Boss spikes!)
+export function effStage(stage?: number): number {
+  const s = clampStage(stage ?? activeStageGlobal);
+  const t = (s - 1) / (MAX_GAME_LEVEL - 1);
+  return 1 + t * 4.7 + (s % 10 === 0 ? 0.55 : 0);
 }
 
-export function diffFactor(d: Difficulty, stage = 1): { speed: number; ai: number; mult: number; tight: number } {
-  const s = effStage(stage);
-  const raw = clampStage(stage);
+export function diffFactor(d: Difficulty, stage?: number): { speed: number; ai: number; mult: number; tight: number } {
+  const raw = clampStage(stage ?? activeStageGlobal);
+  const tier = (raw - 1) / (MAX_GAME_LEVEL - 1);
   const isBoss = raw % 10 === 0;
-  const wave = 1 + 0.09 * Math.sin(raw * 0.77) + (isBoss ? 0.08 : 0);
-  const aiWave = 1 + 0.08 * Math.cos(raw * 0.61) + (isBoss ? 0.06 : 0);
-  const stSpd = (1 + (s - 1) * 0.085) * wave;
-  const stAi = (1 + (s - 1) * 0.075) * aiWave;
-  const scoreBoost = (raw - 1) * 0.012 + (raw % 7 === 0 ? 0.5 : 0);
-  if (d === 'pro') return { speed: 1.35 * stSpd, ai: 1.4 * stAi, mult: 2 + scoreBoost, tight: Math.max(0.56, 0.78 - (s - 1) * 0.02) };
-  if (d === 'hard') return { speed: 1.16 * stSpd, ai: 1.2 * stAi, mult: 1.5 + scoreBoost, tight: Math.max(0.62, 0.89 - (s - 1) * 0.02) };
-  return { speed: stSpd, ai: stAi, mult: 1 + scoreBoost, tight: Math.max(0.68, 1 - (s - 1) * 0.02) };
+  // Enhanced challenge baseline + crisp escalating speed, AI, tightness & score multiplier across 1..100
+  const stSpd = 1.16 + tier * 0.94 + (isBoss ? 0.16 : 0);
+  const stAi = 1.15 + tier * 1.04 + (isBoss ? 0.18 : 0);
+  const stTight = Math.max(0.52, 0.9 - tier * 0.34 - (isBoss ? 0.07 : 0));
+  const scoreBoost = tier * 3.4 + (raw % 7 === 0 ? 0.55 : 0) + (isBoss ? 0.9 : 0);
+  if (d === 'pro') {
+    return {
+      speed: 1.35 * stSpd,
+      ai: 1.36 * stAi,
+      mult: 2 + scoreBoost,
+      tight: 0.74 * stTight,
+    };
+  }
+  if (d === 'hard') {
+    return {
+      speed: 1.24 * stSpd,
+      ai: 1.22 * stAi,
+      mult: 1.5 + scoreBoost,
+      tight: 0.82 * stTight,
+    };
+  }
+  return {
+    speed: stSpd,
+    ai: stAi,
+    mult: 1 + scoreBoost,
+    tight: 0.9 * stTight,
+  };
 }
 
 export function stageSpeedScale(stage?: number): number {
-  const raw = clampStage(stage ?? 1);
-  return (1 + (effStage(raw) - 1) * 0.09) * (1 + 0.075 * Math.sin(raw * 0.83));
+  const raw = clampStage(stage ?? activeStageGlobal);
+  const tier = (raw - 1) / (MAX_GAME_LEVEL - 1);
+  return Number((1.14 + tier * 0.82 + (raw % 10 === 0 ? 0.14 : 0)).toFixed(3));
 }
 
 // Engine v2.0 Anti-Stick Physics Solver: prevents pucks/balls from ever sticking in corners or under paddles
@@ -309,7 +346,7 @@ export function getSurfacePattern(
   return pat;
 }
 
-// Draw a photorealistic glossy 3D-feel sphere with directional drop shadow, rim glow, specular highlight & optional stripe/number
+// Draw a photorealistic 3D-feel entity that automatically morphs its silhouette per stage model kit!
 export function drawGlossySphere(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -322,44 +359,54 @@ export function drawGlossySphere(
     number?: string;
     rimColor?: string;
     spin?: number;
+    forceCircle?: boolean;
   }
 ): void {
+  const bp = getStageBlueprint(activeGameIdGlobal, activeStageGlobal);
+  const shape = opts?.forceCircle ? 'circle' : bp.entityShape;
+  const rot = opts?.spin ?? (shape === 'circle' ? 0 : (activeStageGlobal * 0.37) % (Math.PI * 2));
   const so = opts?.shadowOffset ?? r * 0.24;
-  // Grounded contact shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
-  ctx.beginPath();
-  ctx.ellipse(x + so * 0.65, y + so, r * 0.96, r * 0.86, 0, 0, Math.PI * 2);
+
+  // Grounded contact shadow matching the stage's unique silhouette
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  traceStageShapePath(ctx, x + so * 0.6, y + so, r * 0.95, shape, rot);
   ctx.fill();
 
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
+  traceStageShapePath(ctx, x, y, r, shape, rot);
   ctx.clip();
 
-  // Base gradient sphere
-  const g = ctx.createRadialGradient(x - r * 0.32, y - r * 0.34, r * 0.08, x, y, r * 1.05);
+  // Base 3D shaded gradient fill
+  const g = ctx.createRadialGradient(x - r * 0.32, y - r * 0.34, r * 0.08, x, y, r * 1.08);
   g.addColorStop(0, '#FFFFFF');
-  g.addColorStop(0.22, baseColor);
-  g.addColorStop(0.84, shadeHex(baseColor, -42));
+  g.addColorStop(0.24, baseColor);
+  g.addColorStop(0.84, shadeHex(baseColor, -46));
   g.addColorStop(1, '#080D12');
   ctx.fillStyle = opts?.stripe ? '#F7F2E7' : g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
 
   if (opts?.stripe) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(opts.spin ?? 0);
     ctx.fillStyle = baseColor;
-    ctx.fillRect(-r, -r * 0.56, r * 2, r * 1.12);
+    ctx.fillRect(-r * 1.15, -r * 0.56, r * 2.3, r * 1.12);
     ctx.restore();
-    // Shade overlay on top of stripe for spherical curvature
-    const sg = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r * 1.04);
+    const sg = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r * 1.05);
     sg.addColorStop(0, 'rgba(255,255,255,0.42)');
     sg.addColorStop(0.45, 'rgba(255,255,255,0)');
     sg.addColorStop(0.88, 'rgba(0,0,0,0.42)');
     sg.addColorStop(1, 'rgba(0,0,0,0.68)');
     ctx.fillStyle = sg;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+  }
+
+  // Subtle inner facet ring for non-circle models so each shape reads clearly as a 3D crafted object
+  if (shape !== 'circle' && !opts?.number) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+    ctx.lineWidth = Math.max(1, r * 0.08);
+    traceStageShapePath(ctx, x, y, r * 0.58, shape, rot);
+    ctx.stroke();
   }
 
   if (opts?.number) {
@@ -374,25 +421,23 @@ export function drawGlossySphere(
     ctx.fillText(opts.number, x, y + 0.5);
   }
 
-  // Crisp dual studio specular reflections for realistic polish
+  // Crisp dual studio specular reflections
   ctx.fillStyle = 'rgba(255,255,255,0.72)';
   ctx.beginPath();
-  ctx.ellipse(x - r * 0.32, y - r * 0.34, r * 0.28, r * 0.16, -Math.PI / 4, 0, Math.PI * 2);
+  ctx.ellipse(x - r * 0.30, y - r * 0.32, r * 0.26, r * 0.14, -Math.PI / 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.22)';
   ctx.beginPath();
-  ctx.ellipse(x + r * 0.3, y + r * 0.36, r * 0.18, r * 0.08, -Math.PI / 4, 0, Math.PI * 2);
+  ctx.ellipse(x + r * 0.28, y + r * 0.34, r * 0.17, r * 0.08, -Math.PI / 4, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
 
-  if (opts?.rimColor) {
-    ctx.strokeStyle = opts.rimColor;
-    ctx.lineWidth = Math.max(1, r * 0.08);
-    ctx.beginPath();
-    ctx.arc(x, y, r - 0.5, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  // Outer silhouette bevel stroke so custom shapes pop sharply against every arena backdrop
+  ctx.strokeStyle = opts?.rimColor ?? (shape === 'circle' ? 'rgba(255,255,255,0.18)' : `${bp.palette.accent}AA`);
+  ctx.lineWidth = Math.max(1, r * (shape === 'circle' ? 0.06 : 0.095));
+  traceStageShapePath(ctx, x, y, r - 0.5, shape, rot);
+  ctx.stroke();
 }
 
 export function shadeHex(hex: string, amt: number): string {
@@ -423,31 +468,32 @@ export class JuiceFX {
   texts: FloatText[] = [];
   shake = 0;
 
-  burst(x: number, y: number, color: string, count = 12, speed = 220, gravity = 140): void {
-    for (let i = 0; i < count; i++) {
+  burst(x: number, y: number, color: string, count = 14, speed = 250, gravity = 145): void {
+    const total = Math.min(26, Math.round(count * 1.25));
+    for (let i = 0; i < total; i++) {
       const a = Math.random() * Math.PI * 2;
-      const sp = speed * (0.28 + Math.random() * 0.72);
-      const maxLife = 0.28 + Math.random() * 0.34;
+      const sp = speed * (0.34 + Math.random() * 0.76);
+      const maxLife = 0.32 + Math.random() * 0.36;
       this.particles.push({
         x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-        life: maxLife, maxLife, r: 2 + Math.random() * 3.2, color, gravity,
+        life: maxLife, maxLife, r: 2.3 + Math.random() * 3.6, color, gravity,
       });
     }
-    if (this.particles.length > 240) this.particles.splice(0, this.particles.length - 240);
+    if (this.particles.length > 260) this.particles.splice(0, this.particles.length - 260);
   }
 
   ring(x: number, y: number, maxR: number, color: string): void {
-    this.rings.push({ x, y, r: 6, maxR, life: 0.32, maxLife: 0.32, color });
-    if (this.rings.length > 24) this.rings.splice(0, this.rings.length - 24);
+    this.rings.push({ x, y, r: 8, maxR: maxR * 1.18, life: 0.36, maxLife: 0.36, color });
+    if (this.rings.length > 28) this.rings.splice(0, this.rings.length - 28);
   }
 
-  text(x: number, y: number, text: string, color = '#E5C17B', size = 22): void {
-    this.texts.push({ x, y, vy: -52, text, color, size, life: 0.85, maxLife: 0.85 });
-    if (this.texts.length > 18) this.texts.splice(0, this.texts.length - 18);
+  text(x: number, y: number, text: string, color = '#E5C17B', size = 24): void {
+    this.texts.push({ x, y, vy: -64, text, color, size, life: 0.92, maxLife: 0.92 });
+    if (this.texts.length > 20) this.texts.splice(0, this.texts.length - 20);
   }
 
   kickShake(amount: number): void {
-    this.shake = Math.min(18, Math.max(this.shake, amount));
+    this.shake = Math.min(20, Math.max(this.shake, amount * 1.18));
   }
 
   step(dt: number): void {
@@ -522,48 +568,237 @@ export class JuiceFX {
 }
 
 export function drawArenaFrame(ctx: CanvasRenderingContext2D, vp: Viewport, vw: number, vh: number, shakeX = 0, shakeY = 0): void {
-  ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+  const bp = getStageBlueprint(activeGameIdGlobal, activeStageGlobal);
+  const fStyle = bp.frameStyle;
+  const stageNum = activeStageGlobal;
 
-  ctx.fillStyle = '#050C12';
+  ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+  ctx.fillStyle = bp.palette.bgTop;
   ctx.fillRect(0, 0, vp.w, vp.h);
 
   ctx.save();
   ctx.translate(vp.ox + shakeX, vp.oy + shakeY);
   ctx.scale(vp.scale, vp.scale);
 
-  // Engine v3.0 Ultra brushed gold beveled outer housing + deep ambient drop shadow + corner brass rivets
-  ctx.fillStyle = '#04090E';
+  // Outer drop shadow housing matched to stage silhouette
+  const cornerRad =
+    fStyle === 'octagonal' || fStyle === 'crystal'
+      ? 6
+      : fStyle === 'cyber' || fStyle === 'notched' || fStyle === 'tribal'
+      ? 4
+      : fStyle === 'scalloped' || fStyle === 'royal'
+      ? 26
+      : fStyle === 'fortress'
+      ? 10
+      : 18;
+
+  ctx.fillStyle = 'rgba(2,6,14,0.78)';
   ctx.beginPath();
-  ctx.roundRect(2, 4, vw - 4, vh - 4, 22);
+  ctx.roundRect(1, 4, vw - 2, vh - 4, cornerRad + 4);
   ctx.fill();
 
   const rim = ctx.createLinearGradient(0, 0, vw, vh);
-  rim.addColorStop(0, '#F6DDA2');
-  rim.addColorStop(0.5, '#C59A4B');
-  rim.addColorStop(1, '#F6DDA2');
-  ctx.fillStyle = '#070F16';
+  rim.addColorStop(0, bp.palette.accent);
+  rim.addColorStop(0.5, bp.palette.secondary);
+  rim.addColorStop(1, bp.palette.accent);
+
+  const traceOuterShape = (inset: number, extraCut = 0) => {
+    ctx.beginPath();
+    if (fStyle === 'octagonal' || fStyle === 'crystal') {
+      const c = (fStyle === 'crystal' ? 38 : 26) + extraCut;
+      ctx.moveTo(inset + c, inset);
+      ctx.lineTo(vw - inset - c, inset);
+      ctx.lineTo(vw - inset, inset + c);
+      ctx.lineTo(vw - inset, vh - inset - c);
+      ctx.lineTo(vw - inset - c, vh - inset);
+      ctx.lineTo(inset + c, vh - inset);
+      ctx.lineTo(inset, vh - inset - c);
+      ctx.lineTo(inset, inset + c);
+      ctx.closePath();
+    } else if (fStyle === 'beveled') {
+      const c = 18 + extraCut;
+      ctx.moveTo(inset + c, inset);
+      ctx.lineTo(vw - inset - c, inset);
+      ctx.lineTo(vw - inset, inset + c * 0.8);
+      ctx.lineTo(vw - inset, vh - inset - c * 0.8);
+      ctx.lineTo(vw - inset - c, vh - inset);
+      ctx.lineTo(inset + c, vh - inset);
+      ctx.lineTo(inset, vh - inset - c * 0.8);
+      ctx.lineTo(inset, inset + c * 0.8);
+      ctx.closePath();
+    } else {
+      ctx.roundRect(inset, inset, vw - inset * 2, vh - inset * 2, Math.max(4, cornerRad - inset * 0.35));
+    }
+  };
+
+  // Outer sculpted frame plate
+  ctx.fillStyle = bp.palette.bgTop;
   ctx.strokeStyle = rim;
-  ctx.lineWidth = 4.5;
-  ctx.beginPath();
-  ctx.roundRect(6, 6, vw - 12, vh - 12, 18);
+  ctx.lineWidth = bp.isBoss ? 6.5 : 5;
+  traceOuterShape(5);
   ctx.fill();
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(255, 248, 228, 0.22)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(9, 9, vw - 18, vh - 18, 15);
-  ctx.stroke();
-
-  // Corner brass rivets for console-grade realism
-  for (const [rx, ry] of [[18, 18], [vw - 18, 18], [18, vh - 18], [vw - 18, vh - 18]]) {
-    ctx.fillStyle = 'rgba(229, 193, 123, 0.68)';
-    ctx.beginPath(); ctx.arc(rx, ry, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx.beginPath(); ctx.arc(rx - 0.8, ry - 0.8, 1, 0, Math.PI * 2); ctx.fill();
+  // Distinct Architectural Details per frameStyle (10 unmistakable silhouettes!)
+  if (fStyle === 'fortress') {
+    // Castle battlements & merlons along top and bottom borders
+    ctx.fillStyle = bp.palette.accent;
+    const step = 42;
+    for (let x = 26; x < vw - 36; x += step) {
+      ctx.fillRect(x, 2, 20, 7);
+      ctx.fillRect(x, vh - 9, 20, 7);
+    }
+    for (let y = 44; y < vh - 44; y += 54) {
+      ctx.fillRect(2, y, 7, 22);
+      ctx.fillRect(vw - 9, y, 7, 22);
+    }
+  } else if (fStyle === 'cyber') {
+    // Segmented neon sci-fi brackets & double corner circuit traces
+    ctx.strokeStyle = bp.palette.secondary;
+    ctx.lineWidth = 3;
+    const seg = Math.min(82, vw * 0.16);
+    ctx.beginPath();
+    ctx.moveTo(vw * 0.5 - seg, 6); ctx.lineTo(vw * 0.5 + seg, 6);
+    ctx.moveTo(vw * 0.5 - seg, vh - 6); ctx.lineTo(vw * 0.5 + seg, vh - 6);
+    ctx.moveTo(6, vh * 0.5 - 52); ctx.lineTo(6, vh * 0.5 + 52);
+    ctx.moveTo(vw - 6, vh * 0.5 - 52); ctx.lineTo(vw - 6, vh * 0.5 + 52);
+    ctx.stroke();
+    ctx.strokeStyle = bp.palette.accent;
+    ctx.lineWidth = 2;
+    for (const [bx, by, sx, sy] of [[12, 12, 1, 1], [vw - 12, 12, -1, 1], [12, vh - 12, 1, -1], [vw - 12, vh - 12, -1, -1]]) {
+      ctx.beginPath();
+      ctx.moveTo(bx, by + sy * 28); ctx.lineTo(bx + sx * 12, by + sy * 12); ctx.lineTo(bx + sx * 36, by + sy * 12);
+      ctx.stroke();
+    }
+  } else if (fStyle === 'royal' || fStyle === 'scalloped') {
+    // Palace arches & crown crests along sides
+    ctx.strokeStyle = `${bp.palette.accent}DD`;
+    ctx.lineWidth = 2.4;
+    const archCount = 5;
+    for (let i = 0; i < archCount; i++) {
+      const ax = (vw * (i + 0.5)) / archCount;
+      ctx.beginPath();
+      ctx.arc(ax, 10, 14, 0, Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ax, vh - 10, 14, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
+    // Royal top center crown diamond
+    ctx.fillStyle = bp.palette.accent;
+    traceStageShapePath(ctx, vw * 0.5, 9, 9.5, 'diamond', 0);
+    ctx.fill();
+    traceStageShapePath(ctx, vw * 0.5, vh - 9, 9.5, 'diamond', 0);
+    ctx.fill();
+  } else if (fStyle === 'tribal') {
+    // Stepped pyramid chevron teeth on edges
+    ctx.fillStyle = bp.palette.secondary;
+    for (let x = 28; x < vw - 30; x += 30) {
+      ctx.beginPath();
+      ctx.moveTo(x - 8, 4); ctx.lineTo(x, 12); ctx.lineTo(x + 8, 4); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - 8, vh - 4); ctx.lineTo(x, vh - 12); ctx.lineTo(x + 8, vh - 4); ctx.closePath();
+      ctx.fill();
+    }
+  } else if (fStyle === 'notched' || fStyle === 'beveled') {
+    // Armored bolts & diagonal hangar stripes
+    ctx.fillStyle = bp.palette.accent;
+    for (let i = 1; i <= 4; i++) {
+      const y = (vh * i) / 5;
+      ctx.fillRect(3, y - 9, 6, 18);
+      ctx.fillRect(vw - 9, y - 9, 6, 18);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    for (const [rx, ry] of [[24, 10], [vw - 24, 10], [24, vh - 10], [vw - 24, vh - 10]]) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (fStyle === 'crystal') {
+    // Crystalline prism facet spikes along corners
+    ctx.fillStyle = `${bp.palette.secondary}CC`;
+    for (const [cx, cy, a] of [[26, 26, -0.78], [vw - 26, 26, 0.78], [26, vh - 26, -2.35], [vw - 26, vh - 26, 2.35]]) {
+      traceStageShapePath(ctx, cx, cy, 11, 'crystal', a);
+      ctx.fill();
+    }
   }
 
-  ctx.beginPath();
-  ctx.roundRect(10, 10, vw - 20, vh - 20, 14);
+  // Inner metallic highlight bevel line
+  ctx.strokeStyle = `${bp.palette.accent}55`;
+  ctx.lineWidth = 1.6;
+  traceOuterShape(10, -4);
+  ctx.stroke();
+
+  // Four corner sculpted entity relics matching the stage's unique entityShape
+  for (const [rx, ry] of [[22, 22], [vw - 22, 22], [22, vh - 22], [vw - 22, vh - 22]]) {
+    ctx.fillStyle = bp.palette.accent;
+    traceStageShapePath(ctx, rx, ry, bp.isBoss ? 8 : 6.2, bp.entityShape, stageNum * 0.45);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Clip playfield cleanly inside the stage frame
+  traceOuterShape(10, -4);
   ctx.clip();
+
+  // Stage-unique subtle architectural base motif drawn BEFORE each game's content
+  // (Games with opaque backgrounds still get the sculpted frame & StageAtmosphereLayer!)
+  ctx.fillStyle = bp.palette.bgMid;
+  ctx.fillRect(0, 0, vw, vh);
+  ctx.save();
+  ctx.globalAlpha = 0.085;
+  ctx.strokeStyle = bp.palette.accent;
+  ctx.lineWidth = 1.4;
+  const patKind = bp.patternId % 6;
+  const cell = 42 + (bp.patternId % 3) * 14;
+  if (patKind === 0) {
+    // Radial mandala crest
+    for (let r = 48; r <= Math.max(vw, vh) * 0.55; r += cell) {
+      traceStageShapePath(ctx, vw * 0.5, vh * 0.5, r, bp.entityShape, stageNum * 0.25);
+      ctx.stroke();
+    }
+  } else if (patKind === 1) {
+    // Tiled stage-shape lattice
+    for (let y = cell * 0.5; y < vh; y += cell * 1.15) {
+      for (let x = cell * 0.5; x < vw; x += cell * 1.15) {
+        traceStageShapePath(ctx, x, y, cell * 0.28, bp.entityShape, stageNum * 0.3);
+        ctx.stroke();
+      }
+    }
+  } else if (patKind === 2) {
+    // Diagonal diamond mesh
+    for (let i = -vh; i < vw + vh; i += cell) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + vh, vh); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i, vh); ctx.lineTo(i + vh, 0); ctx.stroke();
+    }
+  } else if (patKind === 3) {
+    // Concentric angled chevron bands
+    for (let y = 0; y < vh; y += cell) {
+      ctx.beginPath();
+      ctx.moveTo(0, y + 20);
+      ctx.lineTo(vw * 0.5, y - 16);
+      ctx.lineTo(vw, y + 20);
+      ctx.stroke();
+    }
+  } else if (patKind === 4) {
+    // Blueprint architectural grid with corner markers
+    for (let x = cell; x < vw; x += cell) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, vh); ctx.stroke();
+    }
+    for (let y = cell; y < vh; y += cell) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(vw, y); ctx.stroke();
+    }
+  } else {
+    // Giant central sculpted emblem watermark
+    traceStageShapePath(ctx, vw * 0.5, vh * 0.5, Math.min(vw, vh) * 0.36, bp.entityShape, stageNum * 0.5);
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    traceStageShapePath(ctx, vw * 0.5, vh * 0.5, Math.min(vw, vh) * 0.22, bp.entityShape, -stageNum * 0.35);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
 }

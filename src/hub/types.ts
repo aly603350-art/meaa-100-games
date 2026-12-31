@@ -11,7 +11,6 @@ export type GameCategory =
 export type EngineId =
   | 'crystalBubble'
   | 'knifeThrowMaster'
-  | 'crownGrabParty'
   | 'diamondDrill'
   | 'balls'
   | 'breakout'
@@ -67,7 +66,7 @@ export type EngineId =
   // 8 Brand-New High-Graphics Featured Games (51–58)
   | 'railDash'
   | 'blockWorld'
-  | 'ringWrestling'
+  | 'basketballArena'
   | 'soccerMatch'
   | 'frontlineWar'
   | 'snakesLadders'
@@ -79,13 +78,11 @@ export type EngineId =
   | 'jetFighter'
   | 'zombieSiege'
   | 'speedBoat'
-  | 'boxingChampion'
   // 25 Brand-New High-Graphics Ultra Action/Racing/Combat/Adventure/Sports Games
   | 'motoHighway'
   | 'rallyDunes'
-  | 'f1Apex'
-  | 'policeChase'
-  | 'monsterCrush'
+  | 'mobControl'
+  | 'truckersEurope3'
   | 'snowSki'
   | 'sniperElite'
   | 'mechArena'
@@ -99,19 +96,16 @@ export type EngineId =
   | 'sharkHunt'
   | 'dragonFlight'
   | 'parkourRun'
-  | 'parachuteDrop'
-  | 'volleyballMatch'
   | 'tennisMaster'
   | 'hockeyShootout'
   | 'karateTournament'
   | 'skyDunk'
-  | 'brawlArena'
   // Engine v2.0 + 20 Brand-New Completely Distinct Games (15 replacement + 59–78)
   | 'droneTunnel'
-  | 'grapplingHook'
+  | 'funRace3d'
   | 'bombSquad'
   | 'laserBounce'
-  | 'turretRail'
+  | 'stickmanWarriors'
   | 'wreckingBall'
   | 'lavaFloorEscape'
   | 'meteorShield'
@@ -125,17 +119,13 @@ export type EngineId =
   | 'dominoChain'
   | 'castleSiege'
   | 'fishingMaster'
-  | 'subwaySwitch'
   | 'memoryDuel'
   | 'captureFlag'
   // 7 Ultra-High-Graphics Replacements (#9, #22, #32, #33, #43, #45, #47)
   | 'cyberDroneRace'
-  | 'submarineAbyss'
-  | 'volcanoHeliRescue'
+  | 'westernSniper'
   | 'hoverboardSky'
   | 'snookerMaster'
-  | 'archeryWindPro'
-  | 'freeThrowArena'
   // 22 Brand-New Completely Distinct Games (#79–#100)
   | 'gravityMaze'
   | 'asteroidMiner'
@@ -145,18 +135,14 @@ export type EngineId =
   | 'magmaBridge'
   | 'stealthLaser'
   | 'orbitalSling'
-  | 'cyclingSprint'
-  | 'rowingRegatta'
   | 'fencingDuel'
   | 'weightLiftPro'
   | 'discThrow'
   | 'waterPoloStrike'
   | 'dartboard301'
-  | 'pipeFlow'
   | 'safeCracker'
   | 'trafficDirector'
   | 'alchemyMatch'
-  | 'sheepHerder'
   | 'solarBalance'
   | 'grandMasterChess'
   // 22 Brand-New Ultra-Distinct Replacement Games (#63, #68-71, #73-74, #77, #79-80, #83-84, #86, #89-93, #95-97, #99)
@@ -166,25 +152,41 @@ export type EngineId =
   | 'portalStrike'
   | 'helixDestroyer'
   | 'neonPathDraw'
-  | 'prismSerpent'
   | 'pendulumJump'
   | 'hurdleDashPro'
-  | 'cricketBlitz'
-  | 'bicycleKickPro'
-  | 'megaWaveSurf'
-  | 'spearOlympiad'
+  | 'angryBirdsAdv'
+  | 'humanFallFlat'
   | 'rapidsKayak'
   | 'badmintonSmash'
-  | 'sandboardDunes'
-  | 'handballBlitz'
-  | 'skeetClayShoot'
-  | 'hexTerritoryDuel'
-  | 'magnetBlocks'
-  | 'ropeCutGold'
-  | 'hexPulsePuzzle';
+  | 'gettingOverIt'
+  | 'stateIo'
+  | 'saveThePet'
+  // 10 Brand-New Requested Arcade, Action & Puzzle Games (#101–#110)
+  | 'fruitNinjaPro'
+  | 'ballEscape'
+  | 'lastCombatZ'
+  | 'womanRoller'
+  | 'mrShoot'
+  | 'paoPaoOnet'
+  | 'arrowGo'
+  | 'slideOutPuzzle'
+  | 'scoreHeroPro'
+  | 'ballDropPlatforms'
+  // 10 Brand-New Unique Multiplayer Party Games (#111–#120)
+  | 'sumoRing'
+  | 'bombRelay'
+  | 'tugOfWarPro'
+  | 'tronLightDuel'
+  | 'colorClashFloor'
+  | 'crownThief'
+  | 'dodgeBallArena'
+  | 'iceKnockout'
+  | 'coinVaultRush'
+  | 'hotPotatoSpin'
+  | 'millionairePro';
 
 export interface GameDef {
-  id: number; // 1..100 (EXACTLY 100 unique games — zero duplicates!)
+  id: number; // Unique game ID
   title: string;
   subtitle: string;
   goal: string; // Crystal-clear 1-line objective in Arabic
@@ -206,9 +208,19 @@ export interface CategoryMeta {
   accent: string;
 }
 
+export interface GameSession {
+  level: number;
+  remainingSec: number;
+  bonusScore: number;
+  score: number;
+  combo: number;
+  updatedAt: number;
+}
+
 export interface HubStats {
   scores: Record<number, number>;
-  levels: Record<number, number>; // Highest unlocked stage per game (1..500)
+  levels: Record<number, number>; // Highest unlocked stage per game (1..100)
+  sessions?: Record<number, GameSession>; // Saved resume checkpoint per game
   favorites: number[];
   recent: number[];
   muted: boolean;

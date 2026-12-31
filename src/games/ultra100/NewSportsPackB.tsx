@@ -890,13 +890,8 @@ const SandboardDunesGame: React.FC<GameRuntimeProps> = ({ game, resetSignal, dif
 export const NewSportsPackB: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
     case 'hurdleDashPro': return <HurdleDashProGame {...props} />;
-    case 'cricketBlitz': return <CricketBlitzGame {...props} />;
-    case 'bicycleKickPro': return <BicycleKickProGame {...props} />;
-    case 'megaWaveSurf': return <MegaWaveSurfGame {...props} />;
-    case 'spearOlympiad': return <SpearOlympiadGame {...props} />;
     case 'rapidsKayak': return <RapidsKayakGame {...props} />;
     case 'badmintonSmash': return <BadmintonSmashGame {...props} />;
-    case 'sandboardDunes': return <SandboardDunesGame {...props} />;
     default: return <HurdleDashProGame {...props} />;
   }
 };

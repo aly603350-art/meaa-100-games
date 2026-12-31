@@ -5,7 +5,7 @@ export const TitleEmblem: React.FC = () => (
     viewBox="0 0 280 120"
     className="h-auto w-[210px] sm:w-[260px]"
     role="img"
-    aria-label="لودو العراق"
+    aria-label="مدينة اللعب"
   >
     <defs>
       <linearGradient id="brassStroke" x1="0%" y1="0%" x2="100%" y2="100%">

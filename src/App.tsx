@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GameHost } from './components/GameHost';
 import { GameHub } from './components/GameHub';
 import { MAX_GAME_LEVEL } from './game/realEngine';
 import { soundEngine } from './game/sound';
 import { GAMES_CATALOG } from './hub/catalog';
 import { loadHubStats, saveHubStats } from './hub/storage';
-import { Difficulty, GameDef, HubStats } from './hub/types';
+import { Difficulty, GameCategory, GameDef, GameSession, HubStats } from './hub/types';
 
 export default function App() {
   const [stats, setStats] = useState<HubStats>(() => {
@@ -14,6 +14,10 @@ export default function App() {
     return loaded;
   });
   const [activeGameId, setActiveGameId] = useState<number | null>(null);
+  // Preserve Hub filter, search & exact scroll position when entering & exiting any game
+  const [hubCategory, setHubCategory] = useState<GameCategory | 'all' | 'multiplayer' | 'favorites'>('all');
+  const [hubQuery, setHubQuery] = useState('');
+  const hubScrollYRef = useRef(0);
 
   const persist = useCallback((updater: (prev: HubStats) => HubStats) => {
     setStats((prev) => {
@@ -29,6 +33,7 @@ export default function App() {
 
   const handleSelectGame = useCallback(
     (game: GameDef) => {
+      hubScrollYRef.current = window.scrollY || document.documentElement.scrollTop || 0;
       soundEngine.unlock();
       soundEngine.tick(true);
       setActiveGameId(game.id);
@@ -39,6 +44,16 @@ export default function App() {
     },
     [persist]
   );
+
+  // Restore exact hub scroll position when returning from a game
+  useLayoutEffect(() => {
+    if (activeGameId === null) {
+      const y = hubScrollYRef.current;
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: y, behavior: 'auto' });
+      });
+    }
+  }, [activeGameId]);
 
   const handleToggleFavorite = useCallback(
     (id: number) => {
@@ -110,10 +125,32 @@ export default function App() {
     [persist]
   );
 
+  const handleSaveSession = useCallback(
+    (gameId: number, session: GameSession) => {
+      persist((prev) => ({
+        ...prev,
+        sessions: { ...(prev.sessions ?? {}), [gameId]: session },
+      }));
+    },
+    [persist]
+  );
+
+  const handleClearSession = useCallback(
+    (gameId: number) => {
+      persist((prev) => {
+        if (!prev.sessions || !(gameId in prev.sessions)) return prev;
+        const nextSessions = { ...prev.sessions };
+        delete nextSessions[gameId];
+        return { ...prev, sessions: nextSessions };
+      });
+    },
+    [persist]
+  );
+
   const handleNextGame = useCallback(() => {
     if (!activeGame) return;
-    const nextId = activeGame.id >= GAMES_CATALOG.length ? 1 : activeGame.id + 1;
-    const next = GAMES_CATALOG.find((g) => g.id === nextId);
+    const idx = GAMES_CATALOG.findIndex((g) => g.id === activeGame.id);
+    const next = GAMES_CATALOG[(idx + 1) % GAMES_CATALOG.length];
     if (next) handleSelectGame(next);
   }, [activeGame, handleSelectGame]);
 
@@ -134,6 +171,7 @@ export default function App() {
         game={activeGame}
         bestScore={stats.scores[activeGame.id] ?? 0}
         unlockedLevel={stats.levels[activeGame.id] ?? 1}
+        savedSession={stats.sessions?.[activeGame.id]}
         isFavorite={stats.favorites.includes(activeGame.id)}
         muted={stats.muted}
         difficulty={stats.difficulty}
@@ -144,6 +182,8 @@ export default function App() {
         onNext={handleNextGame}
         onRecordScore={handleRecordScore}
         onUnlockLevel={handleUnlockLevel}
+        onSaveSession={handleSaveSession}
+        onClearSession={handleClearSession}
       />
     );
   }
@@ -151,6 +191,10 @@ export default function App() {
   return (
     <GameHub
       stats={stats}
+      category={hubCategory}
+      query={hubQuery}
+      onChangeCategory={setHubCategory}
+      onChangeQuery={setHubQuery}
       onSelectGame={handleSelectGame}
       onToggleFavorite={handleToggleFavorite}
       onToggleMute={handleToggleMute}

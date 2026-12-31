@@ -457,7 +457,7 @@ const BasketballGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, o
 
     const fx = new JuiceFX();
     const df = diffFactor(difficulty);
-    let score = 0; let streak = 0; let timeLeft = 45; let ended = false;
+    let score = 0; let streak = 0; let timeLeft = 65; let ended = false;
     let hoopX = VW / 2; const hoopY = 210; const rimW = 78;
     let ball = { x: VW / 2, y: 560, vx: 0, vy: 0, r: 24, flying: false, scored: false, hitRim: false };
     let dragStart: { x: number; y: number } | null = null;

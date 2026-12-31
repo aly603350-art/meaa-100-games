@@ -1,16 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dices, RefreshCw, Users } from 'lucide-react';
 import { soundEngine } from '../../game/sound';
+import { createStageRng, getStageBlueprint } from '../../game/stageBlueprints';
 import { GameRuntimeProps } from '../../hub/types';
 import { WYR_MEGA_BANK, WyrItem } from './wouldYouRatherBank';
 
-// Small reusable 3D-shaded Dice face
-const DiceBox: React.FC<{ value: number; rolling?: boolean; onClick?: () => void; disabled?: boolean; color?: string }> = ({
+// Small reusable 3D-shaded Dice face (supports upside-down opposite player view!)
+const DiceBox: React.FC<{ value: number; rolling?: boolean; onClick?: () => void; disabled?: boolean; color?: string; flipped?: boolean }> = ({
   value,
   rolling,
   onClick,
   disabled,
   color = '#E5C17B',
+  flipped = false,
 }) => {
   const pips: Record<number, number[][]> = {
     1: [[50, 50]],
@@ -28,8 +30,8 @@ const DiceBox: React.FC<{ value: number; rolling?: boolean; onClick?: () => void
       className={`relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 bg-gradient-to-br from-[#FFFDF7] to-[#E2D5BC] shadow-lg transition-transform active:scale-95 disabled:opacity-60 ${
         rolling ? 'animate-spin' : ''
       }`}
-      style={{ borderColor: color }}
-      aria-label="رمي النرد"
+      style={{ borderColor: color, transform: flipped ? 'rotate(180deg)' : undefined }}
+      aria-label={flipped ? 'رمي النرد (الجهة المقابلة)' : 'رمي النرد'}
     >
       <svg viewBox="0 0 100 100" className="h-11 w-11">
         {(pips[value] || pips[1]).map(([cx, cy], i) => (
@@ -55,9 +57,45 @@ function slCoord(cell: number): { x: number; y: number } {
   return { x: col * 10 + 5, y: row * 10 + 5 };
 }
 
-const SnakesLaddersGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreChange, onFinish }) => {
+// Stage-unique deterministic snakes & ladders generator (every stage 1..100 has its own board!)
+function generateSlBoard(stage: number): { snakes: Record<number, number>; ladders: Record<number, number> } {
+  const s = Math.max(1, Math.min(100, Math.floor(stage) || 1));
+  if (s === 1) return { snakes: SNAKES, ladders: LADDERS };
+  const rng = createStageRng(56 * 131 + s * 97);
+  const used = new Set<number>([1, 100]);
+  const snakes: Record<number, number> = {};
+  const ladders: Record<number, number> = {};
+  const snakeCount = Math.min(9, 6 + Math.floor(s / 25));
+  const ladderCount = Math.max(4, 6 - Math.floor(s / 45));
+
+  for (let i = 0; i < ladderCount; i++) {
+    for (let tries = 0; tries < 40; tries++) {
+      const a = 3 + Math.floor(rng() * 70);
+      const b = a + 12 + Math.floor(rng() * 28);
+      if (b >= 98 || used.has(a) || used.has(b)) continue;
+      ladders[a] = b;
+      used.add(a); used.add(b);
+      break;
+    }
+  }
+  for (let i = 0; i < snakeCount; i++) {
+    for (let tries = 0; tries < 40; tries++) {
+      const head = 22 + Math.floor(rng() * 76);
+      const tail = head - (12 + Math.floor(rng() * 34));
+      if (tail <= 2 || used.has(head) || used.has(tail)) continue;
+      snakes[head] = tail;
+      used.add(head); used.add(tail);
+      break;
+    }
+  }
+  return { snakes, ladders };
+}
+
+const SnakesLaddersGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onScoreChange, onFinish }) => {
   const [mode, setMode] = useState<'ai' | 2 | 3 | 4>('ai');
   const count = mode === 'ai' ? 2 : mode;
+  const bp = useMemo(() => getStageBlueprint(56, level), [level]);
+  const { snakes, ladders } = useMemo(() => generateSlBoard(level), [level]);
   const [positions, setPositions] = useState<number[]>([1, 1, 1, 1]);
   const [turn, setTurn] = useState(0);
   const [dice, setDice] = useState(6);
@@ -78,10 +116,10 @@ const SnakesLaddersGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreCha
     setTurn(0);
     setDice(6);
     setRolling(false);
-    setMsg(`دور ${SL_NAMES[0]} — ارمِ النرد!`);
+    setMsg(`المرحلة ${level} · دور ${SL_NAMES[0]} — ارمِ النرد!`);
     onScoreChange(1);
     return clearT;
-  }, [resetSignal, mode, onScoreChange]);
+  }, [resetSignal, mode, level, onScoreChange]);
 
   const rollForTurn = (forcedTurn?: number) => {
     const activeTurn = forcedTurn ?? turn;
@@ -104,13 +142,13 @@ const SnakesLaddersGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreCha
       } else {
         soundEngine.tile(val);
         let extra = '';
-        if (LADDERS[pos]) {
-          const top = LADDERS[pos];
+        if (ladders[pos]) {
+          const top = ladders[pos];
           extra = ` — صعد الدرج إلى ${top}! 🪜`;
           pos = top;
           soundEngine.levelUp();
-        } else if (SNAKES[pos]) {
-          const tail = SNAKES[pos];
+        } else if (snakes[pos]) {
+          const tail = snakes[pos];
           extra = ` — لدغته الحية إلى ${tail}! 🐍`;
           pos = tail;
           soundEngine.gameOver();
@@ -138,18 +176,40 @@ const SnakesLaddersGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreCha
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       {/* Non-overlapping mode selector */}
-      <div className="flex shrink-0 items-center justify-center border-b border-[#E5C17B]/15 bg-[#081219]/90 py-1.5">
+      <div className="flex shrink-0 items-center justify-center border-b border-[#E5C17B]/15 bg-[#081219]/90 py-1">
         <div className="flex items-center gap-1 rounded-xl border border-[#E5C17B]/25 bg-[#0B161E] p-1">
-          <button type="button" onClick={() => setMode('ai')} className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${mode === 'ai' ? 'bg-[#E5C17B] text-[#0B161E]' : 'text-[#F4EFE6]/70'}`}>ضد الجهاز</button>
+          <button type="button" onClick={() => setMode('ai')} className={`rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${mode === 'ai' ? 'bg-[#E5C17B] text-[#0B161E]' : 'text-[#F4EFE6]/70'}`}>ضد الجهاز</button>
           {([2, 3, 4] as const).map((n) => (
-            <button key={n} type="button" onClick={() => setMode(n)} className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${mode === n ? 'bg-[#E5C17B] text-[#0B161E]' : 'text-[#F4EFE6]/70'}`}>{n} لاعب</button>
+            <button key={n} type="button" onClick={() => setMode(n)} className={`rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${mode === n ? 'bg-[#E5C17B] text-[#0B161E]' : 'text-[#F4EFE6]/70'}`}>{n} لاعب</button>
           ))}
         </div>
       </div>
 
-      {/* Board area */}
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 overflow-y-auto px-3 py-2">
-        <div className="relative aspect-square w-full max-w-[min(92vw,calc(100dvh-260px),460px)] overflow-hidden rounded-2xl border-4 border-[#8B5A2B] bg-[#F3E7C9] shadow-2xl">
+      {/* Board area with opposite TOP dice + bottom dice */}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 overflow-y-auto px-3 py-1.5">
+        {/* Opposite Top Dice Bar (rotated 180° for opponent facing across the table!) */}
+        <div className="flex w-full max-w-[440px] items-center justify-between gap-2 rounded-2xl border border-[#E5C17B]/25 bg-[#0E1B24]/95 px-2.5 py-1.5">
+          <DiceBox
+            value={dice}
+            rolling={rolling}
+            color={SL_COLORS[turn]}
+            flipped
+            disabled={rolling || (mode === 'ai' && turn === 1)}
+            onClick={() => rollForTurn()}
+          />
+          <div className="min-w-0 flex-1 rotate-180 text-right">
+            <div className="flex items-center justify-end gap-1.5 text-[11px] font-extrabold" style={{ color: SL_COLORS[turn] }}>
+              <span>دور {SL_NAMES[turn]} · م{level}</span>
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: SL_COLORS[turn] }} />
+            </div>
+            <div className="mt-0.5 truncate text-[10px] text-[#F4EFE6]/70">{msg}</div>
+          </div>
+        </div>
+
+        <div
+          className="relative aspect-square w-full max-w-[min(88vw,calc(100dvh-335px),430px)] overflow-hidden rounded-2xl border-4 bg-[#F3E7C9] shadow-2xl"
+          style={{ borderColor: level === 1 ? '#8B5A2B' : bp.palette.accent }}
+        >
           {/* 10x10 Wooden checkerboard tiles */}
           <div className="grid h-full w-full grid-cols-10 grid-rows-10" dir="ltr">
             {Array.from({ length: 100 }, (_, i) => {
@@ -174,7 +234,7 @@ const SnakesLaddersGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreCha
           {/* Crisp SVG overlay for realistic Ladders & Curved Snakes & Pawns */}
           <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full">
             {/* Ladders */}
-            {Object.entries(LADDERS).map(([a, b]) => {
+            {Object.entries(ladders).map(([a, b]) => {
               const p1 = slCoord(Number(a));
               const p2 = slCoord(b);
               const dx = p2.x - p1.x;
@@ -200,7 +260,7 @@ const SnakesLaddersGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreCha
             })}
 
             {/* Curved Snakes */}
-            {Object.entries(SNAKES).map(([head, tail], idx) => {
+            {Object.entries(snakes).map(([head, tail], idx) => {
               const p1 = slCoord(Number(head));
               const p2 = slCoord(tail);
               const mx = (p1.x + p2.x) / 2 + (idx % 2 === 0 ? 11 : -11);
@@ -234,8 +294,8 @@ const SnakesLaddersGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreCha
           </svg>
         </div>
 
-        {/* Turn Status + Dice Bar */}
-        <div className="flex w-full max-w-[460px] items-center justify-between gap-3 rounded-2xl border border-[#E5C17B]/25 bg-[#0E1B24] px-3 py-2">
+        {/* Turn Status + Dice Bar (Bottom) */}
+        <div className="flex w-full max-w-[440px] items-center justify-between gap-2 rounded-2xl border border-[#E5C17B]/25 bg-[#0E1B24] px-2.5 py-1.5">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-xs font-extrabold" style={{ color: SL_COLORS[turn] }}>
               <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: SL_COLORS[turn] }} />
@@ -299,8 +359,9 @@ function ludoPawnXY(player: number, pawnIdx: number, step: number): [number, num
   return [LUDO_PATH[idx][0] + 0.5, LUDO_PATH[idx][1] + 0.5];
 }
 
-const FamilyLudoGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreChange, onFinish }) => {
+const FamilyLudoGame: React.FC<GameRuntimeProps> = ({ resetSignal, level = 1, onScoreChange, onFinish }) => {
   const [mode, setMode] = useState<'ai' | 2 | 4>('ai');
+  const bp = useMemo(() => getStageBlueprint(57, level), [level]);
   const activePlayers = mode === 2 ? [0, 2] : [0, 1, 2, 3];
   const [pawns, setPawns] = useState<number[][]>([[-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]]);
   const [turnPtr, setTurnPtr] = useState(0);
@@ -409,8 +470,27 @@ const FamilyLudoGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreChange
         return;
       }
       if (mode === 'ai' && pl !== 0) {
-        const pick = moves.sort((a, b) => curP[pl][b] - curP[pl][a])[0];
-        timerRef.current = window.setTimeout(() => executeMove(pl, pick, val, curPtr), 520);
+        // Stage-scaled Ludo AI: prefers captures & escaping yard on higher stages!
+        const scoreMove = (idx: number) => {
+          const st = curP[pl][idx];
+          const ns = st === -1 ? 0 : st + val;
+          let sc = ns * 1.1;
+          if (st === -1 && level >= 2) sc += 25;
+          if (ns === 56) sc += 80;
+          if (ns >= 0 && ns < 51 && level >= 3) {
+            const absPos = (LUDO_START[pl] + ns) % 52;
+            if (LUDO_SAFE.has(absPos)) sc += 14;
+            for (const op of activePlayers) {
+              if (op === pl) continue;
+              if (curP[op].some((os) => os >= 0 && os < 51 && (LUDO_START[op] + os) % 52 === absPos)) {
+                sc += 65;
+              }
+            }
+          }
+          return sc;
+        };
+        const pick = moves.sort((a, b) => scoreMove(b) - scoreMove(a))[0];
+        timerRef.current = window.setTimeout(() => executeMove(pl, pick, val, curPtr), 500);
       } else if (moves.length === 1) {
         timerRef.current = window.setTimeout(() => executeMove(pl, moves[0], val, curPtr), 420);
       } else {
@@ -433,8 +513,30 @@ const FamilyLudoGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreChange
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 overflow-y-auto px-3 py-2">
-        <div className="relative aspect-square w-full max-w-[min(92vw,calc(100dvh-260px),460px)] overflow-hidden rounded-2xl border-4 border-[#6B4423] bg-[#F8F3E8] shadow-2xl">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 overflow-y-auto px-3 py-1.5">
+        {/* Opposite Top Dice Bar (rotated 180° for opponent facing across the table!) */}
+        <div className="flex w-full max-w-[440px] items-center justify-between gap-2 rounded-2xl border border-[#E5C17B]/25 bg-[#0E1B24]/95 px-2.5 py-1.5">
+          <DiceBox
+            value={dice}
+            rolling={rolling}
+            color={LUDO_COLORS[turn]}
+            flipped
+            disabled={rolling || phase !== 'roll' || (mode === 'ai' && turn !== 0)}
+            onClick={() => doRoll()}
+          />
+          <div className="min-w-0 flex-1 rotate-180 text-right">
+            <div className="flex items-center justify-end gap-1.5 text-[11px] font-extrabold" style={{ color: LUDO_COLORS[turn] }}>
+              <span>دور {LUDO_NAMES[turn]} · م{level}</span>
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: LUDO_COLORS[turn] }} />
+            </div>
+            <div className="mt-0.5 truncate text-[10px] text-[#F4EFE6]/70">{msg}</div>
+          </div>
+        </div>
+
+        <div
+          className="relative aspect-square w-full max-w-[min(88vw,calc(100dvh-335px),430px)] overflow-hidden rounded-2xl border-4 bg-[#F8F3E8] shadow-2xl"
+          style={{ borderColor: level === 1 ? '#6B4423' : bp.palette.accent }}
+        >
           <svg viewBox="0 0 15 15" className="h-full w-full">
             {/* Base Track Squares */}
             {LUDO_PATH.map(([x, y], i) => (
@@ -503,7 +605,7 @@ const FamilyLudoGame: React.FC<GameRuntimeProps> = ({ resetSignal, onScoreChange
           </svg>
         </div>
 
-        <div className="flex w-full max-w-[460px] items-center justify-between gap-3 rounded-2xl border border-[#E5C17B]/25 bg-[#0E1B24] px-3 py-2">
+        <div className="flex w-full max-w-[440px] items-center justify-between gap-2 rounded-2xl border border-[#E5C17B]/25 bg-[#0E1B24] px-2.5 py-1.5">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-xs font-extrabold" style={{ color: LUDO_COLORS[turn] }}>
               <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: LUDO_COLORS[turn] }} />

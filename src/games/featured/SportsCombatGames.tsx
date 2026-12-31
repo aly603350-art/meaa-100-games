@@ -831,6 +831,5 @@ const SoccerMatchGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
 };
 
 export const SportsCombatGames: React.FC<GameRuntimeProps> = (props) => {
-  if (props.game.engine === 'ringWrestling') return <RingWrestlingGame {...props} />;
   return <SoccerMatchGame {...props} />;
 };

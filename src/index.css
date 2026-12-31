@@ -3,14 +3,14 @@
 @theme {
   --font-display: "Cairo", "Tajawal", "Segoe UI", "Geeza Pro", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
   --font-body: "Cairo", "Tajawal", "Segoe UI", "Geeza Pro", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
-  --color-felt: #0E1B24;
-  --color-felt-deep: #081117;
-  --color-panel: #152631;
-  --color-brass: #E5C17B;
-  --color-ivory: #F4EFE6;
-  --color-jade: #10B981;
-  --color-coral: #E05A47;
-  --color-sky: #38BDF8;
+  --color-felt: #132340;
+  --color-felt-deep: #0A1428;
+  --color-panel: #172A4D;
+  --color-brass: #F4C44E;
+  --color-ivory: #F0F4FA;
+  --color-jade: #34D399;
+  --color-coral: #F06A6A;
+  --color-sky: #4FC3F7;
 }
 
 @layer base {
@@ -22,8 +22,8 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-body);
-    background-color: #081117;
-    color: #F4EFE6;
+    background-color: #0A1428;
+    color: #F0F4FA;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
@@ -35,7 +35,7 @@
 
 .felt-surface {
   background:
-    radial-gradient(ellipse 80% 60% at 50% 18%, rgba(28, 56, 72, 0.55) 0%, rgba(14, 27, 36, 0.92) 60%, #081117 100%);
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(37, 99, 235, 0.24) 0%, rgba(15, 31, 61, 0.88) 48%, #0A1428 100%);
 }
 
 @keyframes modalEnter {

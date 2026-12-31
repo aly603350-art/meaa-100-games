@@ -473,8 +473,6 @@ const Dartboard301Game: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
 
 export const ApexSportsPack: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
-    case 'cyclingSprint': return <CyclingSprintGame {...props} />;
-    case 'rowingRegatta': return <RowingRegattaGame {...props} />;
     case 'fencingDuel': return <FencingDuelGame {...props} />;
     case 'weightLiftPro': return <WeightLiftProGame {...props} />;
     case 'discThrow': return <DiscThrowGame {...props} />;

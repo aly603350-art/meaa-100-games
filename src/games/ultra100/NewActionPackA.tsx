@@ -1299,7 +1299,6 @@ export const NewActionPackA: React.FC<GameRuntimeProps> = (props) => {
     case 'portalStrike': return <PortalStrikeGame {...props} />;
     case 'helixDestroyer': return <HelixDestroyerGame {...props} />;
     case 'neonPathDraw': return <NeonPathDrawGame {...props} />;
-    case 'prismSerpent': return <PrismSerpentGame {...props} />;
     case 'pendulumJump': return <PendulumJumpGame {...props} />;
     default: return <IronDomeDefenseGame {...props} />;
   }

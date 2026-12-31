@@ -1,11 +1,11 @@
 {
   "appId": "com.alarrab.games",
-  "appName": "لودو العراق",
+  "appName": "مدينة اللعب",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "backgroundColor": "#081117"
+    "backgroundColor": "#0A1428"
   }
 }

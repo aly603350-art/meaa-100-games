@@ -597,12 +597,6 @@ const HexPulsePuzzleGame: React.FC<GameRuntimeProps> = ({ game, resetSignal, lev
 
 export const NewSkillPuzzlePackC: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
-    case 'handballBlitz': return <HandballBlitzGame {...props} />;
-    case 'skeetClayShoot': return <SkeetClayShootGame {...props} />;
-    case 'hexTerritoryDuel': return <HexTerritoryDuelGame {...props} />;
-    case 'magnetBlocks': return <MagnetBlocksGame {...props} />;
-    case 'ropeCutGold': return <RopeCutGoldGame {...props} />;
-    case 'hexPulsePuzzle': return <HexPulsePuzzleGame {...props} />;
-    default: return <HandballBlitzGame {...props} />;
+    default: return <SkeetClayShootGame {...props} />;
   }
 };

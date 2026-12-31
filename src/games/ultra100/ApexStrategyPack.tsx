@@ -18,36 +18,46 @@ const PipeFlowGame: React.FC<GameRuntimeProps> = ({ resetSignal, level: rawLevel
   const [pipes, setPipes] = useState<number[]>(() => [0, 1, 2, 0, 1, 2, 1, 0, 2]);
   const [timer, setTimer] = useState(25);
   const [done, setDone] = useState(false);
+  const finishedRef = useRef(false);
 
   useEffect(() => {
+    finishedRef.current = false;
     setPipes([0, 1, 2, 0, 1, 2, 1, 0, 2]);
     setTimer(Math.max(12, 26 - level));
     setDone(false);
-  }, [resetSignal, rawLevel]);
+  }, [resetSignal, rawLevel, level]);
 
   useEffect(() => {
     if (done) return;
     const id = window.setInterval(() => {
-      setTimer((t) => {
-        if (t <= 1) { setDone(true); soundEngine.gameOver(); onFinish({ won: false, score: 0, subtitle: 'نفد الوقت وتسرّب الماء!' }); return 0; }
-        return t - 1;
-      });
+      setTimer((t) => (t <= 1 ? 0 : t - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [done, onFinish]);
+  }, [done]);
+
+  useEffect(() => {
+    if (done || timer > 0 || finishedRef.current) return;
+    finishedRef.current = true;
+    setDone(true);
+    soundEngine.gameOver();
+    onFinish({ won: false, score: 0, subtitle: 'نفد الوقت وتسرّب الماء!' });
+  }, [timer, done, onFinish]);
 
   const rotate = (i: number) => {
-    if (done) return;
-    soundEngine.unlock(); soundEngine.clink(0.5);
-    setPipes((prev) => {
-      const next = [...prev]; next[i] = (next[i] + 1) % 2;
-      if (next.every((v) => v === 0)) {
-        const pts = 180 + timer * 10 + level * 20;
-        onScoreChange(pts); setDone(true); soundEngine.levelUp();
-        onFinish({ won: true, score: pts, subtitle: 'تدفقت المياه للمحطة بنجاح!' });
-      }
-      return next;
-    });
+    if (done || finishedRef.current) return;
+    soundEngine.unlock();
+    soundEngine.clink(0.5);
+    const next = [...pipes];
+    next[i] = (next[i] + 1) % 2;
+    setPipes(next);
+    if (next.every((v) => v === 0)) {
+      finishedRef.current = true;
+      const pts = 180 + timer * 10 + level * 20;
+      setDone(true);
+      onScoreChange(pts);
+      soundEngine.levelUp();
+      onFinish({ won: true, score: pts, subtitle: 'تدفقت المياه للمحطة بنجاح!' });
+    }
   };
 
   return (
@@ -374,11 +384,9 @@ const GrandMasterChessGame: React.FC<GameRuntimeProps> = ({ resetSignal, level: 
 
 export const ApexStrategyPack: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
-    case 'pipeFlow': return <PipeFlowGame {...props} />;
     case 'safeCracker': return <SafeCrackerGame {...props} />;
     case 'trafficDirector': return <TrafficDirectorGame {...props} />;
     case 'alchemyMatch': return <AlchemyMatchGame {...props} />;
-    case 'sheepHerder': return <SheepHerderGame {...props} />;
     case 'solarBalance': return <SolarBalanceGame {...props} />;
     case 'grandMasterChess':
     default: return <GrandMasterChessGame {...props} />;

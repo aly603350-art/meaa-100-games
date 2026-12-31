@@ -35,7 +35,7 @@ const CyberDroneRaceGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
 
     const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
-    let dx = 0, dy = 0, tx = 0, ty = 0, score = 0, hp = 3, spawnT = 0.25, ended = false;
+    let dx = 0, dy = 0, tx = 0, ty = 0, score = 0, hp = 5, spawnT = 0.25, ended = false;
     const targetScore = 320 + level * 80;
     const gates: Array<{ z: number; gx: number; gy: number; passed?: boolean; color: string }> = [
       { z: 1.4, gx: 0, gy: 0, color: '#38BDF8' },
@@ -390,7 +390,7 @@ const HoverboardSkyGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
     const df = diffFactor(difficulty, rawLevel);
     const fx = new JuiceFX();
     const railsX = [125, VW / 2, VW - 125];
-    let rail = 1, px = railsX[1], score = 0, hp = 3, invuln = 0, spawnT = 0.55, scroll = 0, ended = false;
+    let rail = 1, px = railsX[1], score = 0, hp = 5, invuln = 0, spawnT = 0.55, scroll = 0, ended = false;
     const goal = 450 + level * 110;
     const items: Array<{ rail: number; y: number; kind: 'ring' | 'barrier' | 'orb'; hit?: boolean }> = [];
 
@@ -797,12 +797,8 @@ const FreeThrowArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficult
 export const ReplacedSevenPack: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
     case 'cyberDroneRace': return <CyberDroneRaceGame {...props} />;
-    case 'submarineAbyss': return <SubmarineAbyssGame {...props} />;
-    case 'volcanoHeliRescue': return <VolcanoHeliRescueGame {...props} />;
     case 'hoverboardSky': return <HoverboardSkyGame {...props} />;
     case 'snookerMaster': return <SnookerMasterGame {...props} />;
-    case 'archeryWindPro': return <ArcheryWindProGame {...props} />;
-    case 'freeThrowArena':
     default: return <FreeThrowArenaGame {...props} />;
   }
 };

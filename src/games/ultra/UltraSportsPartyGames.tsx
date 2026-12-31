@@ -589,12 +589,10 @@ const BrawlArenaGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, o
 
 export const UltraSportsPartyGames: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
-    case 'volleyballMatch': return <VolleyballMatchGame {...props} />;
     case 'tennisMaster': return <TennisMasterGame {...props} />;
     case 'hockeyShootout': return <HockeyShootoutGame {...props} />;
     case 'karateTournament': return <KarateTournamentGame {...props} />;
     case 'skyDunk': return <SkyDunkGame {...props} />;
-    case 'brawlArena':
     default: return <BrawlArenaGame {...props} />;
   }
 };

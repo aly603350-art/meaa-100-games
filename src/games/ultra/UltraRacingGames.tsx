@@ -67,7 +67,7 @@ const MotoHighwayGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, 
     let speed = 380 * df.speed;
     let turbo = 50;
     let score = 0;
-    let hp = 3;
+    let hp = 5;
     let invuln = 0;
     let spawnT = 0.65;
     let ended = false;
@@ -306,7 +306,7 @@ const RallyDunesGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, o
     const fx = new JuiceFX();
     let x = VW / 2;
     const y = VH - 170;
-    let vx = 0, targetX: number | null = null, scroll = 0, score = 0, hp = 3, invuln = 0, airT = 0, boostT = 0, spawnT = 0.6, ended = false;
+    let vx = 0, targetX: number | null = null, scroll = 0, score = 0, hp = 5, invuln = 0, airT = 0, boostT = 0, spawnT = 0.6, ended = false;
     const props: Array<{ x: number; y: number; kind: 'rock' | 'cactus' | 'ramp' | 'flag'; r: number; taken?: boolean }> = [];
     const detach = makeSteerHandlers(canvas, () => vp, 58, VW - 58, (v) => { targetX = v; });
 
@@ -454,7 +454,7 @@ const F1ApexGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, onSco
 
     const df = diffFactor(difficulty);
     const fx = new JuiceFX();
-    let x = VW / 2, vx = 0, targetX: number | null = null, scroll = 0, curve = 0, score = 0, hp = 3, invuln = 0, spawnT = 0.6, ended = false;
+    let x = VW / 2, vx = 0, targetX: number | null = null, scroll = 0, curve = 0, score = 0, hp = 5, invuln = 0, spawnT = 0.6, ended = false;
     const y = VH - 165;
     const rivals: Array<{ x: number; y: number; sp: number; color: string; drs?: boolean; hit?: boolean }> = [];
     const detach = makeSteerHandlers(canvas, () => vp, 92, VW - 92, (v) => { targetX = v; });
@@ -1033,9 +1033,6 @@ export const UltraRacingGames: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
     case 'motoHighway': return <MotoHighwayGame {...props} />;
     case 'rallyDunes': return <RallyDunesGame {...props} />;
-    case 'f1Apex': return <F1ApexGame {...props} />;
-    case 'policeChase': return <PoliceChaseGame {...props} />;
-    case 'monsterCrush': return <MonsterCrushGame {...props} />;
     case 'snowSki':
     default: return <SnowSkiGame {...props} />;
   }

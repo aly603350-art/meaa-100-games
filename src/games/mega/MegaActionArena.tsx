@@ -1035,10 +1035,8 @@ const MeteorShieldGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty,
 export const MegaActionArena: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
     case 'droneTunnel': return <DroneTunnelGame {...props} />;
-    case 'grapplingHook': return <GrapplingHookGame {...props} />;
     case 'bombSquad': return <BombSquadGame {...props} />;
     case 'laserBounce': return <LaserBounceGame {...props} />;
-    case 'turretRail': return <TurretRailGame {...props} />;
     case 'wreckingBall': return <WreckingBallGame {...props} />;
     case 'lavaFloorEscape': return <LavaFloorEscapeGame {...props} />;
     case 'meteorShield':

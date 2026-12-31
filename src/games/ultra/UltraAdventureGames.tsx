@@ -25,7 +25,7 @@ const AlienInvasionGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
 
     const df = diffFactor(difficulty);
     const fx = new JuiceFX();
-    let px = VW / 2, tx = VW / 2, hp = 4, score = 0, fireT = 0, spawnT = 0.65, empCool = 0, ended = false;
+    let px = VW / 2, tx = VW / 2, hp = 5, score = 0, fireT = 0, spawnT = 0.65, empCool = 0, ended = false;
     const ufos: Array<{ x: number; y: number; vx: number; vy: number; hp: number; boss?: boolean; fireT: number }> = [];
     const shots: Array<{ x: number; y: number; vy: number; enemy?: boolean }> = [];
 
@@ -160,7 +160,7 @@ const SpaceAsteroidGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
 
     const df = diffFactor(difficulty);
     const fx = new JuiceFX();
-    let px = VW / 2, tx = VW / 2, shieldT = 0, hp = 3, score = 0, fireT = 0, spawnT = 0.55, ended = false;
+    let px = VW / 2, tx = VW / 2, shieldT = 0, hp = 5, score = 0, fireT = 0, spawnT = 0.55, ended = false;
     const rocks: Array<{ x: number; y: number; vx: number; vy: number; r: number; hp: number; rot: number; gem?: boolean }> = [];
     const lasers: Array<{ x: number; y: number; vy: number }> = [];
     const stars = Array.from({ length: 42 }, () => ({ x: Math.random() * VW, y: Math.random() * VH, s: 1 + Math.random() * 2 }));
@@ -291,7 +291,7 @@ const SharkHuntGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, on
 
     const df = diffFactor(difficulty);
     const fx = new JuiceFX();
-    let sx = VW / 2, sy = VH / 2, tx = sx, ty = sy, ang = 0, hp = 3, score = 0, spawnT = 0.55, ended = false;
+    let sx = VW / 2, sy = VH / 2, tx = sx, ty = sy, ang = 0, hp = 5, score = 0, spawnT = 0.55, ended = false;
     const items: Array<{ x: number; y: number; vx: number; kind: 'fish' | 'gold' | 'mine' }> = [];
 
     const onP = (e: PointerEvent) => {
@@ -703,7 +703,6 @@ export const UltraAdventureGames: React.FC<GameRuntimeProps> = (props) => {
     case 'sharkHunt': return <SharkHuntGame {...props} />;
     case 'dragonFlight': return <DragonFlightGame {...props} />;
     case 'parkourRun': return <ParkourRunGame {...props} />;
-    case 'parachuteDrop':
     default: return <ParachuteDropGame {...props} />;
   }
 };

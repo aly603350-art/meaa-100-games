@@ -334,7 +334,7 @@ const NinjaBladeGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty, o
     const df = diffFactor(difficulty);
     const fx = new JuiceFX();
     const gy = VH - 140;
-    let facing: 'L' | 'R' = 'R', slashT = 0, hp = 3, score = 0, spawnT = 0.7, ended = false;
+    let facing: 'L' | 'R' = 'R', slashT = 0, hp = 5, score = 0, spawnT = 0.7, ended = false;
     const foes: Array<{ x: number; dir: 'L' | 'R'; sp: number; shuriken?: boolean }> = [];
 
     const onDown = (e: PointerEvent) => {
@@ -456,7 +456,7 @@ const PirateCannonsGame: React.FC<GameRuntimeProps> = ({ resetSignal, difficulty
 
     const df = diffFactor(difficulty);
     const fx = new JuiceFX();
-    let shipX = VW / 2, targetX = VW / 2, hp = 4, score = 0, spawnT = 0.7, fireCool = 0, ended = false;
+    let shipX = VW / 2, targetX = VW / 2, hp = 5, score = 0, spawnT = 0.7, fireCool = 0, ended = false;
     const ships: Array<{ x: number; y: number; vx: number; vy: number; hp: number }> = [];
     const balls: Array<{ x: number; y: number; vy: number; enemy?: boolean }> = [];
 

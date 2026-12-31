@@ -56,6 +56,7 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
     const initRubies = 2 + (realStage % 3);
 
     let rot = 0;
+    let shatterTimer = 0;
     let rotSpeed = (1.55 + lv * 0.16) * df.speed * (realStage % 2 === 0 ? -1 : 1);
     let reverseTimer = Math.max(1.8, 3.8 - lv * 0.14);
     let thrown: { y: number; vy: number } | null = null;
@@ -210,7 +211,7 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
                     c: i % 2 === 0 ? '#8B5A2B' : '#E5C17B',
                   });
                 }
-                window.setTimeout(() => {
+                shatterTimer = window.setTimeout(() => {
                   if (!ended) {
                     ended = true;
                     onFinishRef.current({ won: true, score, subtitle: `حطّمت درع المرحلة ${realStage}!` });
@@ -357,6 +358,7 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
 
     return () => {
       cancelAnimationFrame(raf);
+      if (shatterTimer) clearTimeout(shatterTimer);
       window.removeEventListener('resize', onResize);
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onKey);
@@ -763,7 +765,7 @@ const DiamondDrillGame: React.FC<GameRuntimeProps> = ({
     let depth = 0;
     const goalDepth = Math.min(2400, 900 + Math.round(lv * 145));
     let fuel = 100;
-    let hp = 3;
+    let hp = 5;
     let score = 0;
     let ended = false;
     let time = 0;
@@ -1033,8 +1035,6 @@ export const ReplacedThreePack: React.FC<GameRuntimeProps> = (props) => {
   switch (props.game.engine) {
     case 'knifeThrowMaster':
       return <KnifeThrowMasterGame {...props} />;
-    case 'crownGrabParty':
-      return <CrownGrabPartyGame {...props} />;
     case 'diamondDrill':
     default:
       return <DiamondDrillGame {...props} />;
