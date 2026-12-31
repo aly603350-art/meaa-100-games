@@ -238,111 +238,230 @@ export function drawSpotlightVignette(
   ctx.fillRect(0, 0, vw, vh);
 }
 
-// Cached procedural surface patterns (felt, hardwood, grass, slate, sand, lane, carbon, marble, ice, lava, asphalt)
+// Stage-reactive gameplay twist modes shared across ALL games (1..100)
+export type StageGameplayMode =
+  | 'steady'
+  | 'reverse'
+  | 'surge'
+  | 'bobbing'
+  | 'pendulum'
+  | 'armored'
+  | 'boss';
+
+export function getStageMode(
+  stage = activeStageGlobal,
+  gameId = activeGameIdGlobal
+): { mode: StageGameplayMode; label: string; icon: string; isBoss: boolean } {
+  const s = clampStage(stage);
+  if (s % 10 === 0) {
+    return { mode: 'boss', label: 'زعيم مدرّع', icon: '👑', isBoss: true };
+  }
+  const cycle: Array<{ mode: StageGameplayMode; label: string; icon: string }> = [
+    { mode: 'steady', label: 'ثابت ومتدرج', icon: '⚔️' },
+    { mode: 'reverse', label: 'انعكاس مفاجئ', icon: '🔄' },
+    { mode: 'surge', label: 'تسارع وتباطؤ', icon: '⚡' },
+    { mode: 'bobbing', label: 'هدف متحرك', icon: '↔️' },
+    { mode: 'pendulum', label: 'تأرجح البندول', icon: '⏱️' },
+    { mode: 'armored', label: 'حواجز مصفّحة', icon: '🛡️' },
+  ];
+  const idx = (s - 1 + (gameId === 15 ? 0 : gameId % cycle.length)) % cycle.length;
+  return { ...cycle[idx], isBoss: false };
+}
+
+function mixHexColor(a: string, b: string, t: number): string {
+  const pa = a.replace('#', '');
+  const pb = b.replace('#', '');
+  if (pa.length !== 6 || pb.length !== 6) return a;
+  const na = parseInt(pa, 16);
+  const nb = parseInt(pb, 16);
+  const r = Math.round(((na >> 16) & 255) * (1 - t) + ((nb >> 16) & 255) * t);
+  const g = Math.round(((na >> 8) & 255) * (1 - t) + ((nb >> 8) & 255) * t);
+  const bl = Math.round((na & 255) * (1 - t) + (nb & 255) * t);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+}
+
+// Cached stage-aware procedural surface patterns: EVERY game's floor/arena transforms per stage!
 const patternCache = new Map<string, CanvasPattern | null>();
 
 export function getSurfacePattern(
   ctx: CanvasRenderingContext2D,
   kind: 'felt' | 'wood' | 'grass' | 'slate' | 'sand' | 'lane' | 'carbon' | 'marble' | 'ice' | 'lava' | 'asphalt'
 ): CanvasPattern | null {
-  if (patternCache.has(kind)) return patternCache.get(kind) ?? null;
+  const bp = getStageBlueprint(activeGameIdGlobal, activeStageGlobal);
+  const patVariant = bp.patternId % 6;
+  const worldBucket = Math.floor((activeStageGlobal - 1) / 1) % 12;
+  const cacheKey = `${kind}|${activeGameIdGlobal}|${worldBucket}|${patVariant}`;
+  if (patternCache.has(cacheKey)) return patternCache.get(cacheKey) ?? null;
   if (typeof document === 'undefined') return null;
+
+  // Keep memory bounded while switching rapidly across 100 stages
+  if (patternCache.size > 60) {
+    patternCache.clear();
+  }
 
   const off = document.createElement('canvas');
   const octx = off.getContext('2d');
   if (!octx) return null;
 
+  const accent = bp.palette.accent;
+  const bgMid = bp.palette.bgMid;
+  const secondary = bp.palette.secondary;
+  const isWoodLike = kind === 'wood' || kind === 'lane' || kind === 'sand';
+
   if (kind === 'felt') {
     off.width = 96; off.height = 96;
-    octx.fillStyle = '#0F4C3A';
+    octx.fillStyle = mixHexColor('#0F4C3A', bgMid, 0.42);
     octx.fillRect(0, 0, 96, 96);
-    for (let i = 0; i < 900; i++) {
-      const x = Math.random() * 96;
-      const y = Math.random() * 96;
-      octx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.055)';
-      octx.fillRect(x, y, 1.5, 1.5);
-    }
-    octx.strokeStyle = 'rgba(255,255,255,0.015)';
-    for (let y = 0; y < 96; y += 3) {
-      octx.beginPath(); octx.moveTo(0, y); octx.lineTo(96, y); octx.stroke();
+    for (let i = 0; i < 650; i++) {
+      octx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.036)' : 'rgba(0,0,0,0.06)';
+      octx.fillRect((i * 37) % 96, (i * 53) % 96, 1.5, 1.5);
     }
   } else if (kind === 'wood' || kind === 'lane') {
     off.width = 128; off.height = 128;
-    octx.fillStyle = kind === 'lane' ? '#B98752' : '#4A2B18';
+    const base = kind === 'lane' ? '#B98752' : '#4A2B18';
+    octx.fillStyle = mixHexColor(base, bgMid, kind === 'lane' ? 0.24 : 0.36);
     octx.fillRect(0, 0, 128, 128);
     const boards = kind === 'lane' ? 8 : 4;
     const bw = 128 / boards;
     for (let b = 0; b < boards; b++) {
       octx.fillStyle = b % 2 === 0 ? 'rgba(255,235,200,0.06)' : 'rgba(0,0,0,0.06)';
       octx.fillRect(b * bw, 0, bw, 128);
-      for (let g = 0; g < 18; g++) {
-        octx.strokeStyle = g % 2 === 0 ? 'rgba(55,30,12,0.12)' : 'rgba(255,230,190,0.06)';
+      for (let g = 0; g < 14; g++) {
+        octx.strokeStyle = g % 2 === 0 ? 'rgba(55,30,12,0.12)' : 'rgba(255,230,190,0.07)';
         octx.beginPath();
-        const gx = b * bw + Math.random() * bw;
+        const gx = b * bw + ((g * 19 + b * 7) % Math.max(4, bw));
         octx.moveTo(gx, 0);
-        octx.bezierCurveTo(gx + (Math.random() - 0.5) * 4, 42, gx + (Math.random() - 0.5) * 4, 86, gx, 128);
+        octx.bezierCurveTo(gx + 3, 42, gx - 3, 86, gx, 128);
         octx.stroke();
       }
-      octx.fillStyle = 'rgba(30,15,6,0.22)';
+      octx.fillStyle = 'rgba(20,10,4,0.22)';
       octx.fillRect(b * bw, 0, 1, 128);
     }
   } else if (kind === 'grass') {
     off.width = 64; off.height = 64;
-    octx.fillStyle = '#1E5F34';
+    octx.fillStyle = mixHexColor('#1E5F34', bgMid, 0.28);
     octx.fillRect(0, 0, 64, 32);
-    octx.fillStyle = '#256E3D';
+    octx.fillStyle = mixHexColor('#256E3D', bgMid, 0.28);
     octx.fillRect(0, 32, 64, 32);
-    for (let i = 0; i < 420; i++) {
-      octx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
-      octx.fillRect(Math.random() * 64, Math.random() * 64, 1.4, 2.2);
+    for (let i = 0; i < 320; i++) {
+      octx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.065)';
+      octx.fillRect((i * 29) % 64, (i * 47) % 64, 1.4, 2.2);
     }
   } else if (kind === 'sand') {
     off.width = 64; off.height = 64;
-    octx.fillStyle = '#C9A86A';
+    octx.fillStyle = mixHexColor('#C9A86A', accent, 0.22);
     octx.fillRect(0, 0, 64, 64);
-    for (let i = 0; i < 380; i++) {
-      octx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,220,0.22)' : 'rgba(90,65,25,0.16)';
-      octx.fillRect(Math.random() * 64, Math.random() * 64, 1.5, 1.5);
+    for (let i = 0; i < 280; i++) {
+      octx.fillStyle = i % 2 === 0 ? 'rgba(255,250,220,0.22)' : 'rgba(90,65,25,0.16)';
+      octx.fillRect((i * 41) % 64, (i * 23) % 64, 1.5, 1.5);
     }
   } else if (kind === 'carbon') {
-    off.width = 24; off.height = 24;
-    octx.fillStyle = '#0B121B'; octx.fillRect(0, 0, 24, 24);
-    octx.fillStyle = '#182433'; octx.fillRect(0, 0, 12, 12); octx.fillRect(12, 12, 12, 12);
-    octx.fillStyle = 'rgba(255,255,255,0.04)'; octx.fillRect(0, 0, 12, 4); octx.fillRect(12, 12, 12, 4);
+    off.width = 64; off.height = 64;
+    octx.fillStyle = mixHexColor('#0B121B', bgMid, 0.52);
+    octx.fillRect(0, 0, 64, 64);
+    octx.fillStyle = mixHexColor('#182433', secondary, 0.16);
+    for (let y = 0; y < 64; y += 16) {
+      for (let x = 0; x < 64; x += 16) {
+        octx.fillRect(x, y, 8, 8);
+        octx.fillRect(x + 8, y + 8, 8, 8);
+      }
+    }
   } else if (kind === 'marble') {
     off.width = 128; off.height = 128;
-    octx.fillStyle = '#18222F'; octx.fillRect(0, 0, 128, 128);
-    octx.strokeStyle = 'rgba(229,193,123,0.12)'; octx.lineWidth = 1.5;
+    octx.fillStyle = mixHexColor('#18222F', bgMid, 0.65);
+    octx.fillRect(0, 0, 128, 128);
+    octx.strokeStyle = `${accent}2B`;
+    octx.lineWidth = 1.6;
     for (let i = 0; i < 6; i++) {
-      octx.beginPath(); octx.moveTo(Math.random() * 128, 0);
-      octx.bezierCurveTo(Math.random() * 128, 42, Math.random() * 128, 86, Math.random() * 128, 128);
+      const sx = (i * 23 + worldBucket * 11) % 128;
+      octx.beginPath();
+      octx.moveTo(sx, 0);
+      octx.bezierCurveTo((sx + 38) % 128, 42, (sx + 92) % 128, 86, (sx + 18) % 128, 128);
       octx.stroke();
     }
   } else if (kind === 'ice') {
     off.width = 96; off.height = 96;
-    octx.fillStyle = '#D9F1FC'; octx.fillRect(0, 0, 96, 96);
-    octx.strokeStyle = 'rgba(255,255,255,0.65)'; octx.lineWidth = 1;
-    for (let i = 0; i < 16; i++) { octx.beginPath(); const x = Math.random() * 96, y = Math.random() * 96; octx.moveTo(x, y); octx.lineTo(x + 18, y + 6); octx.stroke(); }
+    octx.fillStyle = mixHexColor('#D9F1FC', secondary, 0.18);
+    octx.fillRect(0, 0, 96, 96);
+    octx.strokeStyle = 'rgba(255,255,255,0.68)';
+    octx.lineWidth = 1.2;
+    for (let i = 0; i < 14; i++) {
+      const x = (i * 31) % 96;
+      const y = (i * 43) % 96;
+      octx.beginPath(); octx.moveTo(x, y); octx.lineTo(x + 18, y + 6); octx.stroke();
+    }
   } else if (kind === 'lava') {
     off.width = 96; off.height = 96;
-    octx.fillStyle = '#3B0A08'; octx.fillRect(0, 0, 96, 96);
-    for (let i = 0; i < 20; i++) { octx.fillStyle = i % 2 === 0 ? 'rgba(249,115,22,0.34)' : 'rgba(253,224,71,0.18)'; octx.beginPath(); octx.arc(Math.random() * 96, Math.random() * 96, 4 + Math.random() * 10, 0, Math.PI * 2); octx.fill(); }
+    octx.fillStyle = mixHexColor('#3B0A08', bgMid, 0.35);
+    octx.fillRect(0, 0, 96, 96);
+    for (let i = 0; i < 16; i++) {
+      octx.fillStyle = i % 2 === 0 ? `${accent}44` : 'rgba(253,224,71,0.18)';
+      octx.beginPath();
+      octx.arc((i * 29) % 96, (i * 47) % 96, 5 + (i % 7), 0, Math.PI * 2);
+      octx.fill();
+    }
   } else if (kind === 'asphalt') {
     off.width = 64; off.height = 64;
-    octx.fillStyle = '#1E2530'; octx.fillRect(0, 0, 64, 64);
-    for (let i = 0; i < 320; i++) { octx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.09)'; octx.fillRect(Math.random() * 64, Math.random() * 64, 1.5, 1.5); }
+    octx.fillStyle = mixHexColor('#1E2530', bgMid, 0.44);
+    octx.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 260; i++) {
+      octx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.048)' : 'rgba(0,0,0,0.095)';
+      octx.fillRect((i * 37) % 64, (i * 19) % 64, 1.5, 1.5);
+    }
   } else {
     off.width = 96; off.height = 96;
-    octx.fillStyle = '#12222C';
+    octx.fillStyle = mixHexColor('#12222C', bgMid, 0.58);
     octx.fillRect(0, 0, 96, 96);
-    for (let i = 0; i < 550; i++) {
-      octx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.024)' : 'rgba(0,0,0,0.045)';
-      octx.fillRect(Math.random() * 96, Math.random() * 96, 2, 2);
+    for (let i = 0; i < 380; i++) {
+      octx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.048)';
+      octx.fillRect((i * 41) % 96, (i * 29) % 96, 2, 2);
     }
   }
 
+  // Distinct stage-architectural watermark tile etched right into the playfield floor!
+  if (!isWoodLike) {
+    const w = off.width;
+    const h = off.height;
+    octx.save();
+    octx.globalAlpha = patVariant % 2 === 0 ? 0.14 : 0.11;
+    octx.strokeStyle = patVariant % 3 === 0 ? accent : secondary;
+    octx.lineWidth = 1.25;
+    if (patVariant === 0) {
+      // Diagonal diamond tile
+      octx.beginPath();
+      octx.moveTo(w * 0.5, 0); octx.lineTo(w, h * 0.5);
+      octx.lineTo(w * 0.5, h); octx.lineTo(0, h * 0.5);
+      octx.closePath();
+      octx.stroke();
+    } else if (patVariant === 1) {
+      // Concentric target ring
+      octx.beginPath(); octx.arc(w * 0.5, h * 0.5, w * 0.34, 0, Math.PI * 2); octx.stroke();
+      octx.beginPath(); octx.arc(w * 0.5, h * 0.5, w * 0.14, 0, Math.PI * 2); octx.stroke();
+    } else if (patVariant === 2) {
+      // Angled chevron stripes
+      octx.beginPath();
+      octx.moveTo(0, h * 0.65); octx.lineTo(w * 0.5, h * 0.22); octx.lineTo(w, h * 0.65);
+      octx.stroke();
+    } else if (patVariant === 3) {
+      // Hexagon / crystal etched grid
+      traceStageShapePath(octx, w * 0.5, h * 0.5, w * 0.32, 'hex', 0);
+      octx.stroke();
+    } else if (patVariant === 4) {
+      // Blueprint tech cross-grid
+      octx.beginPath();
+      octx.moveTo(0, h * 0.5); octx.lineTo(w, h * 0.5);
+      octx.moveTo(w * 0.5, 0); octx.lineTo(w * 0.5, h);
+      octx.stroke();
+    } else {
+      // Star relic tile
+      traceStageShapePath(octx, w * 0.5, h * 0.5, w * 0.28, bp.entityShape, activeStageGlobal * 0.3);
+      octx.stroke();
+    }
+    octx.restore();
+  }
+
   const pat = ctx.createPattern(off, 'repeat');
-  patternCache.set(kind, pat);
+  patternCache.set(cacheKey, pat);
   return pat;
 }
 

@@ -133,24 +133,56 @@ const PaoPaoOnetGame: React.FC<GameRuntimeProps> = ({
   onFinish,
 }) => {
   const st = Math.round(effStage(rawLevel));
-  const rows = 6;
-  const cols = st >= 3 ? 6 : 6;
-  const kindsCount = Math.min(ONET_ICONS.length, difficulty === 'pro' ? 12 : 9);
+  const rawN = Math.max(1, Math.round(rawLevel));
+  const shapeIdx = (rawN - 1) % 7;
+  // Distinct board footprints per stage while always fitting cleanly on mobile portrait
+  const rows = rawN === 1 ? 4 : rawN <= 3 ? 4 : shapeIdx === 4 ? 7 : 6;
+  const cols = rawN === 1 ? 4 : 6;
+  const kindsCount = Math.min(ONET_ICONS.length, Math.max(5, (difficulty === 'pro' ? 11 : 8) + Math.floor((rawN - 1) / 8)));
+  const iconShift = ((rawN - 1) * 3) % ONET_ICONS.length;
 
   const buildGrid = useCallback(() => {
-    const total = rows * cols;
+    const active: GridPt[] = [];
+    const midR = (rows - 1) * 0.5;
+    const midC = (cols - 1) * 0.5;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        let keep = true;
+        if (rawN >= 3) {
+          if (shapeIdx === 1) {
+            // Hollow corners frame
+            keep = !((r === 0 || r === rows - 1) && (c === 0 || c === cols - 1));
+          } else if (shapeIdx === 2) {
+            // Courtyard ring (empty center)
+            keep = !(Math.abs(r - midR) < 0.9 && Math.abs(c - midC) < 0.9);
+          } else if (shapeIdx === 3) {
+            // Twin side alleys
+            keep = !(c === 2 && (r === 1 || r === rows - 2)) && !(c === 3 && (r === 1 || r === rows - 2));
+          } else if (shapeIdx === 5) {
+            // Diamond plaza
+            keep = Math.abs(r - midR) + Math.abs(c - midC) <= midR + midC - 1.2;
+          } else if (shapeIdx === 6) {
+            // Split bridge lanes
+            keep = !(r === Math.floor(rows / 2) && (c === 1 || c === cols - 2));
+          }
+        }
+        if (keep) active.push({ r, c });
+      }
+    }
+    if (active.length % 2 === 1) active.pop();
+    const pairCount = active.length / 2;
     const pool: number[] = [];
-    for (let i = 0; i < total / 2; i++) {
-      const val = (i % kindsCount) + 1;
+    for (let i = 0; i < pairCount; i++) {
+      const val = ((i + iconShift) % kindsCount) + 1;
       pool.push(val, val);
     }
     const mixed = shuffleArr(pool);
-    const g: number[][] = [];
-    for (let r = 0; r < rows; r++) {
-      g.push(mixed.slice(r * cols, (r + 1) * cols));
-    }
+    const g: number[][] = Array.from({ length: rows }, () => Array(cols).fill(0));
+    active.forEach((pt, idx) => {
+      g[pt.r][pt.c] = mixed[idx];
+    });
     return g;
-  }, [rows, cols, kindsCount]);
+  }, [rows, cols, kindsCount, iconShift, rawN, shapeIdx]);
 
   const [grid, setGrid] = useState<number[][]>(() => buildGrid());
   const [selected, setSelected] = useState<GridPt | null>(null);
@@ -590,6 +622,50 @@ const SLIDE_PRESETS: SlideBlock[][] = [
     { id: 'D', r: 3, c: 2, len: 3, horiz: true, color: '#A78BFA' },
     { id: 'E', r: 4, c: 0, len: 2, horiz: true, color: '#10B981' },
     { id: 'F', r: 1, c: 0, len: 3, horiz: false, color: '#64748B' },
+  ],
+  // Preset 5: Dual Lock Gate
+  [
+    { id: 'T', r: 2, c: 0, len: 2, horiz: true, target: true, color: '#EF4444' },
+    { id: 'A', r: 0, c: 3, len: 3, horiz: false, color: '#38BDF8' },
+    { id: 'B', r: 3, c: 2, len: 2, horiz: true, color: '#10B981' },
+    { id: 'C', r: 5, c: 3, len: 2, horiz: true, color: '#F59E0B' },
+    { id: 'D', r: 0, c: 0, len: 2, horiz: true, color: '#A78BFA' },
+    { id: 'E', r: 2, c: 5, len: 2, horiz: false, color: '#FB7185' },
+    { id: 'F', r: 3, c: 0, len: 2, horiz: false, color: '#64748B' },
+  ],
+  // Preset 6: Twin Pillar Vault
+  [
+    { id: 'T', r: 2, c: 1, len: 2, horiz: true, target: true, color: '#EF4444' },
+    { id: 'A', r: 0, c: 0, len: 3, horiz: false, color: '#64748B' },
+    { id: 'B', r: 0, c: 3, len: 3, horiz: false, color: '#38BDF8' },
+    { id: 'C', r: 1, c: 4, len: 2, horiz: false, color: '#F59E0B' },
+    { id: 'D', r: 3, c: 1, len: 3, horiz: true, color: '#10B981' },
+    { id: 'E', r: 5, c: 1, len: 2, horiz: true, color: '#A78BFA' },
+    { id: 'F', r: 4, c: 0, len: 2, horiz: true, color: '#14B8A6' },
+    { id: 'G', r: 0, c: 4, len: 2, horiz: true, color: '#FB923C' },
+  ],
+  // Preset 7: Triple Exit Barrier
+  [
+    { id: 'T', r: 2, c: 0, len: 2, horiz: true, target: true, color: '#EF4444' },
+    { id: 'A', r: 0, c: 2, len: 3, horiz: false, color: '#38BDF8' },
+    { id: 'B', r: 0, c: 4, len: 2, horiz: false, color: '#F59E0B' },
+    { id: 'C', r: 2, c: 4, len: 2, horiz: false, color: '#FB7185' },
+    { id: 'D', r: 3, c: 2, len: 2, horiz: true, color: '#10B981' },
+    { id: 'E', r: 4, c: 0, len: 2, horiz: true, color: '#A78BFA' },
+    { id: 'F', r: 2, c: 5, len: 2, horiz: false, color: '#14B8A6' },
+    { id: 'G', r: 5, c: 3, len: 3, horiz: true, color: '#64748B' },
+  ],
+  // Preset 8: Grand Vault Master
+  [
+    { id: 'T', r: 2, c: 0, len: 2, horiz: true, target: true, color: '#EF4444' },
+    { id: 'A', r: 0, c: 2, len: 3, horiz: false, color: '#38BDF8' },
+    { id: 'B', r: 0, c: 3, len: 2, horiz: true, color: '#14B8A6' },
+    { id: 'C', r: 1, c: 3, len: 2, horiz: false, color: '#F59E0B' },
+    { id: 'D', r: 2, c: 5, len: 2, horiz: false, color: '#FB7185' },
+    { id: 'E', r: 3, c: 1, len: 2, horiz: true, color: '#10B981' },
+    { id: 'F', r: 4, c: 0, len: 2, horiz: false, color: '#64748B' },
+    { id: 'G', r: 4, c: 4, len: 2, horiz: true, color: '#A78BFA' },
+    { id: 'H', r: 5, c: 3, len: 2, horiz: true, color: '#FB923C' },
   ],
 ];
 

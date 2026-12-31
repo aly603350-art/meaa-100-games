@@ -119,16 +119,17 @@ export const CrystalCannonGame: React.FC<GameRuntimeProps> = ({
     const df = diffFactor(difficulty, realStage);
     const rng = seededRand(realStage * 97 + 13);
 
-    const numColors = Math.min(CRYSTAL_COLORS.length, 3 + Math.floor((lv - 1) / 2.2));
-    const initRows = Math.min(7, 4 + Math.floor((lv - 1) / 3));
-    const shotsPerDrop = Math.max(5, Math.round((11 - lv * 0.45) / (difficulty === 'pro' ? 1.15 : 1)));
-    const patternType = (realStage - 1) % 6;
+    const isBoss = realStage % 10 === 0;
+    const numColors = Math.min(CRYSTAL_COLORS.length, 3 + Math.floor((lv - 1) / 2.0) + (isBoss ? 1 : 0));
+    const initRows = Math.min(8, 4 + Math.floor((lv - 1) / 2.6) + (isBoss ? 1 : 0));
+    const shotsPerDrop = Math.max(4, Math.round((10.5 - lv * 0.48 - (isBoss ? 1 : 0)) / (difficulty === 'pro' ? 1.15 : 1)));
+    const patternType = (realStage - 1) % 8;
 
     const grid: number[][] = Array.from({ length: MAX_ROWS }, (_, r) =>
       Array.from({ length: rowCols(r) }, () => -1)
     );
 
-    // Deterministic unique formation per stage (1..500)
+    // Deterministic unique formation per stage (1..100) across 8 architectural silhouettes
     for (let r = 0; r < initRows; r++) {
       const cols = rowCols(r);
       const mid = (cols - 1) * 0.5;
@@ -139,10 +140,13 @@ export const CrystalCannonGame: React.FC<GameRuntimeProps> = ({
         else if (patternType === 3) place = Math.abs(c - mid) <= cols * 0.5 - r * 0.42;
         else if (patternType === 4) place = c <= 2 || c >= cols - 3 || r <= 1;
         else if (patternType === 5) place = rng() > 0.16 || r <= 1;
+        else if (patternType === 6) place = Math.abs(c - mid) <= 1.2 + Math.abs(r - initRows * 0.45) * 0.9; // X-hourglass
+        else if (patternType === 7) place = r === 0 || Math.abs(c - mid) >= 2.2 || (r >= 2 && r <= initRows - 2 && Math.abs(c - mid) <= 1.1); // Fortress twin arches
         if (place) {
           // Cluster colors gently so openings stay fun and strategic
           const prevColor = c > 0 && grid[r][c - 1] >= 0 ? grid[r][c - 1] : -1;
-          grid[r][c] = prevColor >= 0 && rng() < 0.36 ? prevColor : Math.floor(rng() * numColors);
+          const bandColor = (r + (patternType % 3)) % numColors;
+          grid[r][c] = prevColor >= 0 && rng() < 0.34 ? prevColor : (patternType === 7 && r % 2 === 0 ? bandColor : Math.floor(rng() * numColors));
         }
       }
     }

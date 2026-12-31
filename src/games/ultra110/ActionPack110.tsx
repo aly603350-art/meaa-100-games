@@ -570,9 +570,11 @@ const BallEscapeGame: React.FC<GameRuntimeProps> = ({
 
     const COLORS = ['#38BDF8', '#A78BFA', '#34D399', '#FBBF24', '#FB7185', '#F97316', '#22D3EE'];
     const rings: Ring[] = [];
+    const innerR = 86;
+    const ringStep = Math.min(33, (238 - innerR) / Math.max(1, ringCount - 1));
     for (let i = 0; i < ringCount; i++) {
       rings.push({
-        r: 92 + i * 33,
+        r: innerR + i * ringStep,
         gapAngle: (i * 1.45) % (Math.PI * 2),
         gapWidth: Math.max(0.54, 0.84 - st * 0.016),
         rotSpeed: (i % 2 === 0 ? 1 : -1) * (0.36 + i * 0.06) * Math.min(1.5, df.speed * 0.72),
@@ -1591,7 +1593,9 @@ const MrShootGame: React.FC<GameRuntimeProps> = ({
     const botWall = VH - 36;
 
     const shooter = { x: 82, y: VH - 140 };
-    const presetIdx = (Math.max(1, Math.round(rawLevel)) - 1) % 4;
+    const stageNum = Math.max(1, Math.round(rawLevel));
+    const isBoss = stageNum % 10 === 0;
+    const presetIdx = stageNum - 1;
 
     interface Target {
       x: number;
@@ -1606,54 +1610,93 @@ const MrShootGame: React.FC<GameRuntimeProps> = ({
       h: number;
     }
 
-    const targets: Target[] =
-      presetIdx === 0
-        ? [
-            { x: 430, y: 170, r: 22, alive: true },
-            { x: 440, y: 465, r: 22, alive: true },
-            { x: 245, y: 205, r: 22, alive: true },
-          ]
-        : presetIdx === 1
-        ? [
-            { x: 455, y: 155, r: 21, alive: true },
-            { x: 455, y: 345, r: 21, alive: true },
-            { x: 455, y: 550, r: 21, alive: true },
-            { x: 270, y: 145, r: 21, alive: true },
-          ]
-        : presetIdx === 2
-        ? [
-            { x: 165, y: 155, r: 21, alive: true },
-            { x: 425, y: 155, r: 21, alive: true },
-            { x: 350, y: 430, r: 21, alive: true },
-            { x: 455, y: 560, r: 21, alive: true },
-          ]
-        : [
-            { x: 445, y: 145, r: 21, alive: true },
-            { x: 300, y: 280, r: 21, alive: true },
-            { x: 445, y: 410, r: 21, alive: true },
-            { x: 210, y: 145, r: 21, alive: true },
-          ];
+    const targets: Target[] = [];
+    const walls: Wall[] = [];
 
-    const walls: Wall[] =
-      presetIdx === 0
-        ? [
-            { x: 220, y: 330, w: 150, h: 20 },
-            { x: 330, y: 210, w: 20, h: 120 },
-          ]
-        : presetIdx === 1
-        ? [
-            { x: 280, y: 220, w: 22, h: 180 },
-            { x: 190, y: 465, w: 160, h: 20 },
-          ]
-        : presetIdx === 2
-        ? [
-            { x: 120, y: 265, w: 190, h: 20 },
-            { x: 345, y: 225, w: 20, h: 140 },
-          ]
-        : [
-            { x: 240, y: 370, w: 140, h: 20 },
-            { x: 165, y: 205, w: 120, h: 20 },
-          ];
+    if (presetIdx === 0) {
+      targets.push(
+        { x: 430, y: 170, r: 22, alive: true },
+        { x: 440, y: 465, r: 22, alive: true },
+        { x: 245, y: 205, r: 22, alive: true }
+      );
+      walls.push(
+        { x: 220, y: 330, w: 150, h: 20 },
+        { x: 330, y: 210, w: 20, h: 120 }
+      );
+    } else if (presetIdx === 1) {
+      targets.push(
+        { x: 455, y: 155, r: 21, alive: true },
+        { x: 455, y: 345, r: 21, alive: true },
+        { x: 455, y: 550, r: 21, alive: true },
+        { x: 270, y: 145, r: 21, alive: true }
+      );
+      walls.push(
+        { x: 280, y: 220, w: 22, h: 180 },
+        { x: 190, y: 465, w: 160, h: 20 }
+      );
+    } else if (presetIdx === 2) {
+      targets.push(
+        { x: 165, y: 155, r: 21, alive: true },
+        { x: 425, y: 155, r: 21, alive: true },
+        { x: 350, y: 430, r: 21, alive: true },
+        { x: 455, y: 560, r: 21, alive: true }
+      );
+      walls.push(
+        { x: 120, y: 265, w: 190, h: 20 },
+        { x: 345, y: 225, w: 20, h: 140 }
+      );
+    } else if (presetIdx === 3) {
+      targets.push(
+        { x: 445, y: 145, r: 21, alive: true },
+        { x: 300, y: 280, r: 21, alive: true },
+        { x: 445, y: 410, r: 21, alive: true },
+        { x: 210, y: 145, r: 21, alive: true }
+      );
+      walls.push(
+        { x: 240, y: 370, w: 140, h: 20 },
+        { x: 165, y: 205, w: 120, h: 20 }
+      );
+    } else {
+      // Deterministic unique tactical stage generator for stages 5..100
+      let seed = (stageNum * 2654435761) >>> 0;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const wallCount = isBoss ? 4 : Math.min(4, 2 + Math.floor((stageNum - 3) / 6));
+      for (let i = 0; i < wallCount * 4 && walls.length < wallCount; i++) {
+        const horiz = rand() < 0.55;
+        const w = horiz ? 105 + Math.floor(rand() * 90) : 20;
+        const h = horiz ? 20 : 105 + Math.floor(rand() * 90);
+        const x = pad + 78 + Math.floor(rand() * (VW - pad * 2 - 110 - w));
+        const y = topWall + 78 + Math.floor(rand() * (botWall - topWall - 170 - h));
+        // Keep safe firing lane around shooter & no cramped overlap between walls
+        if (x < 175 && y + h > shooter.y - 95) continue;
+        if (walls.some((ow) => x < ow.x + ow.w + 38 && x + w + 38 > ow.x && y < ow.y + ow.h + 38 && y + h + 38 > ow.y)) {
+          continue;
+        }
+        walls.push({ x, y, w, h });
+      }
+      const targetCount = isBoss ? 6 : Math.min(5, 3 + Math.floor(stageNum / 4));
+      for (let i = 0; i < 80 && targets.length < targetCount; i++) {
+        const r = Math.max(17, 21 - Math.floor(stageNum / 35));
+        const x = pad + 95 + Math.floor(rand() * (VW - pad * 2 - 125));
+        const y = topWall + 46 + Math.floor(rand() * (botWall - topWall - 110));
+        if (Math.hypot(x - shooter.x, y - shooter.y) < 165) continue;
+        if (walls.some((ow) => x + r + 14 > ow.x && x - r - 14 < ow.x + ow.w && y + r + 14 > ow.y && y - r - 14 < ow.y + ow.h)) {
+          continue;
+        }
+        if (targets.some((ot) => Math.hypot(x - ot.x, y - ot.y) < 76)) continue;
+        targets.push({ x, y, r, alive: true });
+      }
+      if (targets.length < 3) {
+        targets.push(
+          { x: 430, y: 155, r: 20, alive: true },
+          { x: 430, y: 345, r: 20, alive: true },
+          { x: 250, y: 155, r: 20, alive: true }
+        );
+      }
+    }
 
     let ammo = targets.length + (difficulty === 'pro' ? 1 : 2);
     let score = 0;

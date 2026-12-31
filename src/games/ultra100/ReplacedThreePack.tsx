@@ -9,15 +9,29 @@ import {
   drawSpotlightVignette,
   effStage,
   fitViewport,
+  getStageMode,
   getSurfacePattern,
+  shadeHex,
 } from '../../game/realEngine';
+import { getStageBlueprint, traceStageShapePath } from '../../game/stageBlueprints';
 import { soundEngine } from '../../game/sound';
 import { GameRuntimeProps } from '../../hub/types';
 
 const VW = 540;
 const VH = 820;
 
-// ================= #15 KNIFE THROW MASTER (SPINNING ROYAL SHIELD) =================
+const SHIELD_THEMES = [
+  { inner: '#A16236', mid: '#5C3415', outer: '#2D1708', rim: '#E5C17B', emblem: '#10B981', name: 'البلوط الملكي' },
+  { inner: '#1E3A8A', mid: '#0F172A', outer: '#020617', rim: '#38BDF8', emblem: '#FACC15', name: 'اللازورد الكمي' },
+  { inner: '#0F766E', mid: '#064E3B', outer: '#022C22', rim: '#34D399', emblem: '#FDE047', name: 'الزمرد الإمبراطوري' },
+  { inner: '#991B1B', mid: '#450A0A', outer: '#1F0404', rim: '#FB923C', emblem: '#FEF08A', name: 'بركان الفولاذ' },
+  { inner: '#6D28D9', mid: '#2E1065', outer: '#14052E', rim: '#C084FC', emblem: '#38BDF8', name: 'كريستال الجمشت' },
+  { inner: '#B45309', mid: '#451A03', outer: '#1C0A00', rim: '#FDE047', emblem: '#F97316', name: 'الذهب الصحراوي' },
+  { inner: '#0284C7', mid: '#0C4A6E', outer: '#041C2C', rim: '#BAE6FD', emblem: '#FFFFFF', name: 'الجليد القطبي' },
+  { inner: '#334155', mid: '#0F172A', outer: '#020617', rim: '#94A3B8', emblem: '#F43F5E', name: 'التيتانيوم المدرّع' },
+] as const;
+
+// ================= #15 KNIFE THROW MASTER (100 UNIQUE MECHANICAL STAGES!) =================
 const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
   resetSignal,
   difficulty,
@@ -40,6 +54,9 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
     const realStage = clampStage(rawLevel);
     const lv = effStage(realStage);
     const df = diffFactor(difficulty, realStage);
+    const bp = getStageBlueprint(15, realStage);
+    const stMode = getStageMode(realStage, 15);
+    const theme = SHIELD_THEMES[(realStage - 1) % SHIELD_THEMES.length];
 
     let vp = fitViewport(canvas, VW, VH);
     const fx = new JuiceFX();
@@ -48,23 +65,75 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
     };
     window.addEventListener('resize', onResize);
 
-    const cx = VW * 0.5;
-    const cy = 278;
-    const shieldR = 112;
-    const needKnives = Math.min(12, 6 + Math.floor((lv - 1) * 0.65));
-    const initStuckCount = Math.min(5, Math.floor((lv - 1) / 2.2));
+    const baseCx = VW * 0.5;
+    const baseCy = 278;
+    let cx = baseCx;
+    let cy = baseCy;
+    const shieldR = stMode.isBoss ? 120 : 108 + ((realStage % 3) * 4);
+
+    // Real riveted steel armor plates on armored & boss stages (hitting them deflects knives!)
+    const armorArcs: Array<{ center: number; halfSpan: number }> = [];
+    if (stMode.mode === 'armored') {
+      const plates = 1 + (realStage % 2);
+      for (let i = 0; i < plates; i++) {
+        armorArcs.push({
+          center: ((i + 0.5) / plates) * Math.PI * 2 + 0.65,
+          halfSpan: 0.31,
+        });
+      }
+    } else if (stMode.isBoss) {
+      armorArcs.push({ center: 0.7, halfSpan: 0.28 });
+      armorArcs.push({ center: 0.7 + Math.PI, halfSpan: 0.28 });
+    }
+
+    const normAngleInit = (a: number) => {
+      let x = a % (Math.PI * 2);
+      if (x < 0) x += Math.PI * 2;
+      return x;
+    };
+    const angleDiffInit = (a: number, b: number) => {
+      const d = Math.abs(normAngleInit(a) - normAngleInit(b));
+      return Math.min(d, Math.PI * 2 - d);
+    };
+
+    const armorRad = armorArcs.reduce((sum, a) => sum + a.halfSpan * 2, 0);
+    const freeRad = Math.max(2.5, Math.PI * 2 - armorRad);
+    // Guarantee generous >= 0.30 rad slot per knife so every stage 1..100 (incl. Bosses) is 100% winnable!
+    const maxTotalKnives = Math.floor(freeRad / 0.30);
+
+    const desiredStuck = stMode.isBoss
+      ? Math.min(4, 2 + Math.floor(realStage / 35))
+      : Math.min(4, 1 + Math.floor((realStage - 1) / 3));
     const initRubies = 2 + (realStage % 3);
+
+    const stuck: number[] = [];
+    for (let attempt = 0; attempt < 160 && stuck.length < desiredStuck; attempt++) {
+      const cand = normAngleInit(realStage * 0.43 + (attempt / 160) * Math.PI * 2 + (stuck.length * 1.17));
+      const hitsArmor = armorArcs.some((arc) => angleDiffInit(cand, arc.center) < arc.halfSpan + 0.26);
+      const hitsStuck = stuck.some((sa) => angleDiffInit(cand, sa) < 0.46);
+      if (!hitsArmor && !hitsStuck) stuck.push(cand);
+    }
+
+    // Real escalating knife count capped by guaranteed safe open rim capacity
+    const rawNeedKnives = Math.min(14, 8 + Math.floor((realStage - 1) * 0.4) + (stMode.isBoss ? 1 : 0));
+    const needKnives = Math.max(6, Math.min(rawNeedKnives, maxTotalKnives - stuck.length));
 
     let rot = 0;
     let shatterTimer = 0;
-    let rotSpeed = (1.55 + lv * 0.16) * df.speed * (realStage % 2 === 0 ? -1 : 1);
-    let reverseTimer = Math.max(1.8, 3.8 - lv * 0.14);
-    let thrown: { y: number; vy: number } | null = null;
-    const stuck: number[] = Array.from({ length: initStuckCount }, (_, i) => (i / initStuckCount) * Math.PI * 2);
-    const rubies: Array<{ a: number; hit: boolean }> = Array.from({ length: initRubies }, (_, i) => ({
-      a: ((i + 0.5) / initRubies) * Math.PI * 2 + 0.25,
-      hit: false,
-    }));
+    const baseSpeed = (1.65 + lv * 0.16) * df.speed * (realStage % 2 === 0 ? -1 : 1);
+    let rotSpeed = baseSpeed;
+    let reverseTimer = Math.max(1.5, 2.8 - lv * 0.08);
+    let warnFlash = 0;
+    let thrown: { x: number; y: number; vy: number; vx: number; bounced?: boolean; spin?: number } | null = null;
+
+    const rubies: Array<{ a: number; hit: boolean }> = [];
+    for (let attempt = 0; attempt < 120 && rubies.length < initRubies; attempt++) {
+      const cand = normAngleInit(0.25 + realStage * 0.37 + attempt * 0.71);
+      const hitsArmor = armorArcs.some((arc) => angleDiffInit(cand, arc.center) < arc.halfSpan + 0.22);
+      const hitsStuck = stuck.some((sa) => angleDiffInit(cand, sa) < 0.34);
+      const hitsRuby = rubies.some((rb) => angleDiffInit(cand, rb.a) < 0.65);
+      if (!hitsArmor && !hitsStuck && !hitsRuby) rubies.push({ a: cand, hit: false });
+    }
     const shards: Array<{ x: number; y: number; vx: number; vy: number; r: number; rot: number; c: string }> = [];
 
     let knivesLeft = needKnives;
@@ -72,6 +141,7 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
     let ended = false;
     let shattered = false;
     let time = 0;
+    let shieldScale = 1;
 
     const normAngle = (a: number) => {
       let x = a % (Math.PI * 2);
@@ -84,9 +154,9 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
     };
 
     const throwKnife = () => {
-      if (ended || thrown || knivesLeft <= 0) return;
+      if (ended || thrown || knivesLeft <= 0 || shattered) return;
       soundEngine.unlock();
-      thrown = { y: VH - 140, vy: -1450 };
+      thrown = { x: baseCx, y: VH - 140, vy: -1480, vx: 0 };
       soundEngine.bowRelease();
     };
 
@@ -107,7 +177,6 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
-      // Damascus steel blade
       const blade = ctx.createLinearGradient(-7, 0, 7, 0);
       blade.addColorStop(0, '#94A3B8');
       blade.addColorStop(0.5, '#F8FAFC');
@@ -119,22 +188,29 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
       ctx.lineTo(-8, 2);
       ctx.closePath();
       ctx.fill();
-      // Gold guard
-      ctx.fillStyle = '#E5C17B';
+      ctx.fillStyle = theme.rim;
       ctx.beginPath();
       ctx.roundRect(-14, 0, 28, 7, 3);
       ctx.fill();
-      // Leather grip
       ctx.fillStyle = '#7C2D12';
       ctx.beginPath();
       ctx.roundRect(-5, 7, 10, 30, 4);
       ctx.fill();
-      ctx.fillStyle = '#E5C17B';
+      ctx.fillStyle = theme.rim;
       ctx.beginPath();
       ctx.arc(0, 39, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     };
+
+    const surfaceKind =
+      realStage % 5 === 0
+        ? 'carbon'
+        : realStage % 4 === 0
+        ? 'lava'
+        : realStage % 3 === 0
+        ? 'slate'
+        : 'marble';
 
     let last = performance.now();
     let raf = 0;
@@ -142,87 +218,142 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
       const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
       last = now;
       time += dt;
+      warnFlash = Math.max(0, warnFlash - dt * 2.2);
 
       if (!ended && !shattered) {
-        if (lv >= 2) {
+        // Real per-stage movement & spin mechanics!
+        if (stMode.mode === 'bobbing' || stMode.isBoss) {
+          const amp = stMode.isBoss ? 52 : 76;
+          cx = baseCx + Math.sin(time * (1.25 + (realStage % 3) * 0.25)) * amp;
+          cy = baseCy + Math.cos(time * 2.1) * 14;
+        } else {
+          cx = baseCx;
+          cy = baseCy;
+        }
+
+        if (stMode.mode === 'pendulum') {
+          const swingSpeed = 1.65 + lv * 0.1;
+          rot = Math.sin(time * swingSpeed) * (Math.PI * 0.85);
+          rotSpeed = Math.cos(time * swingSpeed) * swingSpeed;
+        } else if (stMode.mode === 'surge') {
+          const pulse = 0.35 + Math.abs(Math.sin(time * 1.4)) * 1.65;
+          rot += baseSpeed * pulse * dt;
+        } else if (stMode.mode === 'reverse' || stMode.isBoss) {
           reverseTimer -= dt;
+          if (reverseTimer <= 0.45 && warnFlash <= 0.05) warnFlash = 1;
           if (reverseTimer <= 0) {
-            reverseTimer = Math.max(1.5, 3.6 - lv * 0.14) + Math.random() * 1.1;
-            rotSpeed = -rotSpeed * (0.85 + Math.random() * 0.35);
-            const cap = (3.4 + lv * 0.18) * df.speed;
+            reverseTimer = Math.max(1.3, 2.7 - lv * 0.08) + Math.random() * 0.7;
+            rotSpeed = -rotSpeed * (0.9 + Math.random() * 0.25);
+            const cap = (3.7 + lv * 0.18) * df.speed;
             rotSpeed = Math.max(-cap, Math.min(cap, rotSpeed));
           }
+          rot += rotSpeed * dt;
+        } else {
+          rot += rotSpeed * dt;
         }
-        rot += rotSpeed * dt;
 
         if (thrown) {
-          thrown.y += thrown.vy * dt;
-          if (thrown.y <= cy + shieldR + 18) {
-            const impactA = normAngle(Math.PI * 0.5 - rot);
-            // Check ruby hits
-            for (const rb of rubies) {
-              if (!rb.hit && angleDiff(rb.a, impactA) < 0.28) {
-                rb.hit = true;
-                const bonus = Math.round(80 * df.mult);
-                score += bonus;
-                fx.burst(cx, cy + shieldR, '#EF4444', 14, 240, 120);
-                fx.text(cx, cy + shieldR - 25, `ياقوتة! +${bonus}`, '#FCA5A5', 24);
-                soundEngine.pocketDrop();
-              }
-            }
-            // Check collision with stuck knives
-            const collided = stuck.some((sa) => angleDiff(sa, impactA) < 0.21);
-            if (collided) {
-              thrown = null;
-              ended = true;
-              fx.kickShake(14);
-              fx.burst(cx, cy + shieldR + 12, '#FDE047', 18, 280, 180);
-              soundEngine.gameOver();
-              onScoreRef.current(score);
-              onFinishRef.current({ won: false, score, subtitle: `اصطدمت السكين بأخرى · المرحلة ${realStage}` });
-            } else {
-              stuck.push(impactA);
-              thrown = null;
-              knivesLeft--;
-              const pts = Math.round(35 * df.mult);
-              score += pts;
-              onScoreRef.current(score);
-              fx.kickShake(4);
-              fx.burst(cx, cy + shieldR, '#E5C17B', 8, 170, 110);
-              fx.ring(cx, cy + shieldR, 38, '#E5C17B');
-              soundEngine.woodTap(1.1);
+          if (thrown.bounced) {
+            thrown.x += thrown.vx * dt;
+            thrown.y += thrown.vy * dt;
+            thrown.vy += 900 * dt;
+            thrown.spin = (thrown.spin ?? 0) + dt * 16;
+            if (thrown.y > VH + 80) thrown = null;
+          } else {
+            thrown.y += thrown.vy * dt;
+            const dx = thrown.x - cx;
+            if (thrown.y <= cy + shieldR + 18) {
+              if (Math.abs(dx) > shieldR + 8) {
+                // Missed bobbing target completely!
+                thrown = null;
+                fx.text(baseCx, cy + shieldR + 30, 'أخطأت الهدف!', '#FCA5A5', 22);
+                soundEngine.woodTap(0.6);
+              } else {
+                const hitOffset = Math.asin(Math.max(-0.92, Math.min(0.92, dx / Math.max(1, shieldR))));
+                const impactA = normAngle(Math.PI * 0.5 - hitOffset - rot);
 
-              if (knivesLeft <= 0) {
-                shattered = true;
-                const clearBonus = Math.round(180 * df.mult);
-                score += clearBonus;
-                onScoreRef.current(score);
-                fx.kickShake(15);
-                soundEngine.levelUp();
-                for (let i = 0; i < 12; i++) {
-                  const a = (i / 12) * Math.PI * 2;
-                  shards.push({
-                    x: cx + Math.cos(a) * 45,
-                    y: cy + Math.sin(a) * 45,
-                    vx: Math.cos(a) * (180 + Math.random() * 200),
-                    vy: Math.sin(a) * (180 + Math.random() * 200) - 100,
-                    r: 22 + Math.random() * 18,
-                    rot: a,
-                    c: i % 2 === 0 ? '#8B5A2B' : '#E5C17B',
-                  });
-                }
-                shatterTimer = window.setTimeout(() => {
-                  if (!ended) {
-                    ended = true;
-                    onFinishRef.current({ won: true, score, subtitle: `حطّمت درع المرحلة ${realStage}!` });
+                // Check armored steel plate bounce!
+                const hitArmor = armorArcs.some((arc) => angleDiff(arc.center, impactA) < arc.halfSpan);
+                if (hitArmor) {
+                  thrown.bounced = true;
+                  thrown.vx = (dx >= 0 ? 1 : -1) * (240 + Math.random() * 140);
+                  thrown.vy = 260;
+                  thrown.spin = 0;
+                  fx.kickShake(9);
+                  fx.burst(thrown.x, cy + shieldR, '#38BDF8', 16, 260, 140);
+                  fx.ring(thrown.x, cy + shieldR, 44, '#BAE6FD');
+                  fx.text(thrown.x, cy + shieldR - 28, 'صدّ مدرّع!', '#BAE6FD', 22);
+                  soundEngine.clink(1.3);
+                } else {
+                  // Check ruby hits
+                  for (const rb of rubies) {
+                    if (!rb.hit && angleDiff(rb.a, impactA) < 0.3) {
+                      rb.hit = true;
+                      const bonus = Math.round(90 * df.mult);
+                      score += bonus;
+                      fx.burst(thrown.x, cy + shieldR, '#EF4444', 16, 250, 120);
+                      fx.text(thrown.x, cy + shieldR - 25, `ياقوتة! +${bonus}`, '#FCA5A5', 24);
+                      soundEngine.pocketDrop();
+                    }
                   }
-                }, 480);
+                  // Check collision with stuck knives
+                  const collided = stuck.some((sa) => angleDiff(sa, impactA) < 0.2);
+                  if (collided) {
+                    thrown = null;
+                    ended = true;
+                    fx.kickShake(14);
+                    fx.burst(cx, cy + shieldR + 12, '#FDE047', 20, 280, 180);
+                    soundEngine.gameOver();
+                    onScoreRef.current(score);
+                    onFinishRef.current({ won: false, score, subtitle: `اصطدمت السكين بأخرى · المرحلة ${realStage}` });
+                  } else {
+                    stuck.push(impactA);
+                    thrown = null;
+                    knivesLeft--;
+                    shieldScale = 1.07;
+                    const pts = Math.round(35 * df.mult);
+                    score += pts;
+                    onScoreRef.current(score);
+                    fx.kickShake(4.5);
+                    fx.burst(cx + dx, cy + shieldR, theme.rim, 10, 190, 110);
+                    fx.ring(cx + dx, cy + shieldR, 42, theme.rim);
+                    soundEngine.woodTap(1.08 + (needKnives - knivesLeft) * 0.03);
+
+                    if (knivesLeft <= 0) {
+                      shattered = true;
+                      const clearBonus = Math.round((stMode.isBoss ? 360 : 200) * df.mult);
+                      score += clearBonus;
+                      onScoreRef.current(score);
+                      fx.kickShake(16);
+                      soundEngine.levelUp();
+                      for (let i = 0; i < 16; i++) {
+                        const a = (i / 16) * Math.PI * 2;
+                        shards.push({
+                          x: cx + Math.cos(a) * 45,
+                          y: cy + Math.sin(a) * 45,
+                          vx: Math.cos(a) * (190 + Math.random() * 220),
+                          vy: Math.sin(a) * (190 + Math.random() * 220) - 100,
+                          r: 20 + Math.random() * 20,
+                          rot: a,
+                          c: i % 2 === 0 ? theme.inner : theme.rim,
+                        });
+                      }
+                      shatterTimer = window.setTimeout(() => {
+                        if (!ended) {
+                          ended = true;
+                          onFinishRef.current({ won: true, score, subtitle: `حطّمت ${theme.name} (م${realStage})!` });
+                        }
+                      }, 480);
+                    }
+                  }
+                }
               }
             }
           }
         }
       }
 
+      shieldScale += (1 - shieldScale) * Math.min(1, dt * 14);
       for (const sh of shards) {
         sh.vy += 650 * dt;
         sh.x += sh.vx * dt;
@@ -234,33 +365,44 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
       const shk = fx.shakeOffset();
       drawArenaFrame(ctx, vp, VW, VH, shk.x, shk.y);
 
-      ctx.fillStyle = getSurfacePattern(ctx, 'marble') ?? '#0E1726';
+      ctx.fillStyle = getSurfacePattern(ctx, surfaceKind) ?? bp.palette.bgMid;
       ctx.fillRect(0, 0, VW, VH);
       const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 480);
-      bg.addColorStop(0, 'rgba(229,193,123,0.16)');
-      bg.addColorStop(1, 'rgba(4,9,16,0.92)');
+      bg.addColorStop(0, `${theme.rim}26`);
+      bg.addColorStop(1, 'rgba(4,9,16,0.84)');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, VW, VH);
 
-      // HUD
-      ctx.fillStyle = 'rgba(8,17,26,0.82)';
+      // HUD with active gameplay rule pill
+      ctx.fillStyle = 'rgba(8,17,26,0.86)';
       ctx.beginPath();
-      ctx.roundRect(24, 20, VW - 48, 46, 14);
+      ctx.roundRect(24, 20, VW - 48, 52, 14);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(229,193,123,0.35)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = `${theme.rim}66`;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
-      ctx.fillStyle = '#E5C17B';
-      ctx.font = '800 17px "Cairo", sans-serif';
+      ctx.fillStyle = theme.rim;
+      ctx.font = '800 15.5px "Cairo", sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`المرحلة ${realStage}`, VW - 42, 43);
+      ctx.fillText(`م${realStage} · ${stMode.icon} ${stMode.label}`, VW - 40, 46);
       ctx.fillStyle = '#F4EFE6';
       ctx.textAlign = 'left';
-      ctx.fillText(`السكاكين: ${knivesLeft}/${needKnives}`, 42, 43);
+      ctx.fillText(`السكاكين: ${knivesLeft}/${needKnives}`, 40, 46);
 
-      // Stuck knives rotating with shield
+      // Telegraph flash ring right before direction reversal!
+      if (warnFlash > 0.05 && !shattered) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(250,204,21,${warnFlash * 0.78})`;
+        ctx.lineWidth = 6 * warnFlash;
+        ctx.beginPath();
+        ctx.arc(cx, cy, shieldR + 24 + (1 - warnFlash) * 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       if (!shattered) {
+        // Stuck knives rotating with shield
         for (const sa of stuck) {
           const wa = sa + rot;
           drawKnife(cx + Math.cos(wa) * (shieldR + 28), cy + Math.sin(wa) * (shieldR + 28), wa - Math.PI * 0.5);
@@ -275,45 +417,71 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
           drawGlossySphere(ctx, rx, ry, 13, '#EF4444', { rimColor: '#FDE047' });
         }
 
-        // Royal shield wheel
+        // Sculpted stage-unique shield wheel (changes shape, material, emblem & armor per stage!)
         ctx.save();
         ctx.translate(cx, cy);
+        ctx.scale(shieldScale, shieldScale);
         ctx.rotate(rot);
-        drawBloomOrb(ctx, 0, 0, shieldR * 1.4, '#E5C17B', 0.16);
-        const wood = ctx.createRadialGradient(-20, -25, 10, 0, 0, shieldR);
-        wood.addColorStop(0, '#A16236');
-        wood.addColorStop(0.75, '#5C3415');
-        wood.addColorStop(1, '#2D1708');
-        ctx.fillStyle = wood;
-        ctx.beginPath();
-        ctx.arc(0, 0, shieldR, 0, Math.PI * 2);
+        drawBloomOrb(ctx, 0, 0, shieldR * 1.4, theme.rim, 0.2);
+
+        const bodyGrad = ctx.createRadialGradient(-20, -25, 10, 0, 0, shieldR);
+        bodyGrad.addColorStop(0, theme.inner);
+        bodyGrad.addColorStop(0.72, theme.mid);
+        bodyGrad.addColorStop(1, theme.outer);
+        ctx.fillStyle = bodyGrad;
+        traceStageShapePath(ctx, 0, 0, shieldR, bp.entityShape, 0);
         ctx.fill();
-        ctx.strokeStyle = '#E5C17B';
-        ctx.lineWidth = 10;
+        ctx.strokeStyle = theme.rim;
+        ctx.lineWidth = stMode.isBoss ? 12 : 9;
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,244,214,0.45)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, shieldR * 0.72, 0, Math.PI * 2);
+        traceStageShapePath(ctx, 0, 0, shieldR * 0.72, bp.entityShape, 0);
         ctx.stroke();
-        // Ornate emerald royal cross emblem
-        ctx.fillStyle = '#10B981';
-        for (let i = 0; i < 4; i++) {
+
+        // Unique spoke count emblem per stage (3..8 spokes)
+        const spokes = 3 + (realStage % 6);
+        ctx.fillStyle = theme.emblem;
+        for (let i = 0; i < spokes; i++) {
           ctx.save();
-          ctx.rotate((i * Math.PI) / 2);
+          ctx.rotate((i * Math.PI * 2) / spokes);
           ctx.beginPath();
-          ctx.moveTo(0, -18);
-          ctx.lineTo(14, -52);
-          ctx.lineTo(0, -70);
-          ctx.lineTo(-14, -52);
+          ctx.moveTo(0, -16);
+          ctx.lineTo(11, -shieldR * 0.46);
+          ctx.lineTo(0, -shieldR * 0.64);
+          ctx.lineTo(-11, -shieldR * 0.46);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
         }
-        ctx.fillStyle = '#E5C17B';
+        ctx.fillStyle = shadeHex(theme.rim, -10);
         ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.arc(0, 0, stMode.isBoss ? 25 : 21, 0, Math.PI * 2);
         ctx.fill();
+        if (stMode.isBoss) {
+          ctx.fillStyle = '#0A1428';
+          ctx.font = '800 18px "Cairo", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('👑', 0, 1);
+        }
+
+        // Riveted armored steel deflecting arcs (real hazard plates!)
+        for (const arc of armorArcs) {
+          ctx.save();
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 14;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, 0, shieldR + 7, arc.center - arc.halfSpan, arc.center + arc.halfSpan);
+          ctx.stroke();
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(0, 0, shieldR + 7, arc.center - arc.halfSpan + 0.04, arc.center + arc.halfSpan - 0.04);
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.restore();
       } else {
         for (const sh of shards) {
@@ -330,26 +498,34 @@ const KnifeThrowMasterGame: React.FC<GameRuntimeProps> = ({
 
       // Active thrown knife
       if (thrown) {
-        drawBloomOrb(ctx, cx, thrown.y, 26, '#38BDF8', 0.3);
-        drawKnife(cx, thrown.y, 0);
+        drawBloomOrb(ctx, thrown.x, thrown.y, 26, theme.rim, 0.3);
+        drawKnife(thrown.x, thrown.y, thrown.bounced ? (thrown.spin ?? 0) : 0);
       } else if (knivesLeft > 0 && !ended && !shattered) {
-        drawKnife(cx, VH - 135 + Math.sin(time * 5) * 4, 0);
+        drawKnife(baseCx, VH - 135 + Math.sin(time * 5) * 4, 0);
       }
 
       // Left knife magazine dots
       for (let i = 0; i < needKnives; i++) {
-        ctx.fillStyle = i < knivesLeft ? '#E5C17B' : 'rgba(255,255,255,0.16)';
+        ctx.fillStyle = i < knivesLeft ? theme.rim : 'rgba(255,255,255,0.16)';
         ctx.beginPath();
-        ctx.roundRect(44, VH - 80 - i * 18, 22, 8, 4);
+        ctx.roundRect(42, VH - 76 - i * Math.min(18, 250 / needKnives), 22, 7, 3.5);
         ctx.fill();
       }
 
-      ctx.fillStyle = 'rgba(244,239,230,0.72)';
-      ctx.font = '700 14px "Cairo", sans-serif';
+      ctx.fillStyle = 'rgba(244,239,230,0.78)';
+      ctx.font = '700 13.5px "Cairo", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('انقر الشاشة أو المسافة لرمي السكين في المكان الفارغ', cx, VH - 32);
+      ctx.fillText(
+        stMode.mode === 'armored' || stMode.isBoss
+          ? 'تجنّب السكاكين المغروسة وصفائح الحديد اللامعة!'
+          : stMode.mode === 'bobbing'
+          ? 'راقب حركة الدرع وأطلق في التوقيت الصحيح!'
+          : 'انقر الشاشة أو المسافة لرمي السكين في المكان الفارغ',
+        baseCx,
+        VH - 32
+      );
 
-      drawSpotlightVignette(ctx, VW, VH, 0.25);
+      drawSpotlightVignette(ctx, VW, VH, 0.22);
       fx.render(ctx);
       ctx.restore();
       raf = requestAnimationFrame(tick);

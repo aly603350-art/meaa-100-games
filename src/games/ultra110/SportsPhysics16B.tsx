@@ -828,7 +828,7 @@ const GettingOverItGame: React.FC<GameRuntimeProps> = ({
     const df = diffFactor(difficulty, rawLevel);
     const st = effStage(rawLevel);
 
-    // Mountain ledges going upward (world Y negative is higher)
+    // Mountain ledges going upward (world Y negative is higher) — guaranteed climbable gaps across stages 1..100!
     const ledges = [
       { x: 0, y: 540, w: VW, h: 90 },
       { x: 185, y: 425, w: 175, h: 28 },
@@ -837,7 +837,14 @@ const GettingOverItGame: React.FC<GameRuntimeProps> = ({
       { x: 135, y: 105, w: 175, h: 28 },
       { x: 260, y: -10, w: 195, h: 28 },
       { x: 95, y: -125, w: 180, h: 28 },
-      { x: 210, y: -240 - st * 12, w: 210, h: 32 },
+      ...(st >= 2.2 ? [{ x: 270, y: -235, w: 175, h: 28 }] : []),
+      ...(st >= 4.2 ? [{ x: 110, y: -345, w: 175, h: 28 }] : []),
+      {
+        x: 210,
+        y: st >= 4.2 ? -455 : st >= 2.2 ? -345 : -235,
+        w: 210,
+        h: 32,
+      },
     ];
     const flagY = ledges[ledges.length - 1].y;
     let p = { x: 140, y: 514, vx: 0, vy: 0 };
