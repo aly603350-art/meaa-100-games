@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronUp, Play, RotateCcw, Star, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { ExtremeActionGames } from '../games/featured/ExtremeActionGames';
 import { ActionFeaturedGames } from '../games/featured/ActionFeaturedGames';
@@ -80,7 +80,10 @@ export const GameHost: React.FC<GameHostProps> = ({
   const [hasStarted, setHasStarted] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState(initialLevel);
   setActiveStage(selectedLevel, game.id);
-  const activeBlueprint = getStageBlueprint(game.id, selectedLevel);
+  const activeBlueprint = useMemo(
+    () => getStageBlueprint(game.id, selectedLevel),
+    [game.id, selectedLevel]
+  );
   const [score, setScore] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
   const [finishState, setFinishState] = useState<FinishState | null>(null);
@@ -403,9 +406,6 @@ export const GameHost: React.FC<GameHostProps> = ({
           <div
             key={`${game.id}-${selectedLevel}-${resetSignal}`}
             className="relative h-full w-full overflow-hidden"
-            style={{
-              filter: `hue-rotate(${activeBlueprint.hueRotate}deg) saturate(${selectedLevel % 2 === 0 ? 1.1 : 1.02})`,
-            }}
           >
             {renderEngine()}
             <StageAtmosphereLayer blueprint={activeBlueprint} />

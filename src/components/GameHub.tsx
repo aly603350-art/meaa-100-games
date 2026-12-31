@@ -101,7 +101,7 @@ export const GameHub: React.FC<GameHubProps> = ({
   return (
     <div className="felt-surface min-h-[100dvh] w-full overflow-y-auto">
       {/* Compact Sticky Top Header */}
-      <header className="sticky top-0 z-20 border-b border-[#F4C44E]/18 bg-[#0B1730]/92 px-4 py-3 backdrop-blur-sm sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-[#F4C44E]/18 bg-[#0B1730]/96 px-4 py-3 sm:bg-[#0B1730]/92 sm:backdrop-blur-sm sm:px-6">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3">
           <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
             <img
@@ -164,7 +164,7 @@ export const GameHub: React.FC<GameHubProps> = ({
               </div>
 
               {/* Instagram Support Account Card (Top-Left in RTL, exact user-marked spot) */}
-              <div className="w-[144px] shrink-0 rounded-2xl border border-[#F97316]/60 bg-[#0A1630]/85 px-2 py-2 text-center shadow-lg backdrop-blur-md sm:w-auto sm:max-w-[235px] sm:px-3.5 sm:py-2.5">
+              <div className="w-[144px] shrink-0 rounded-2xl border border-[#F97316]/60 bg-[#0A1630]/92 px-2 py-2 text-center shadow-lg sm:w-auto sm:max-w-[235px] sm:bg-[#0A1630]/85 sm:px-3.5 sm:py-2.5 sm:backdrop-blur-md">
                 <div className="flex flex-col items-center gap-1 text-[10px] font-bold leading-snug text-[#F0F4FA]/95 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-[11px]">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white">
                     <Instagram className="h-3 w-3" />
@@ -200,7 +200,7 @@ export const GameHub: React.FC<GameHubProps> = ({
                   <Flame className="h-3.5 w-3.5 text-[#F4C44E]" />
                   مستوى التحدي:
                 </span>
-                <div className="flex items-center gap-1 rounded-xl border border-[#F4C44E]/25 bg-[#0B1730]/85 p-1 backdrop-blur-sm">
+                <div className="flex items-center gap-1 rounded-xl border border-[#F4C44E]/25 bg-[#0B1730]/94 p-1 sm:bg-[#0B1730]/85 sm:backdrop-blur-sm">
                   {(['normal', 'hard', 'pro'] as Difficulty[]).map((d) => {
                     const active = stats.difficulty === d;
                     return (
@@ -457,7 +457,7 @@ export const GameHub: React.FC<GameHubProps> = ({
               return (
                 <div
                   key={game.id}
-                  className="group relative flex flex-col justify-between rounded-2xl border border-[#F4C44E]/16 bg-[#132645] p-4 transition-transform duration-150 hover:-translate-y-0.5 hover:border-[#F4C44E]/50 hover:bg-[#1A3259]"
+                  className="game-card-cv group relative flex flex-col justify-between rounded-2xl border border-[#F4C44E]/16 bg-[#132645] p-4 transition-colors duration-150 hover:border-[#F4C44E]/50 hover:bg-[#1A3259] active:scale-[0.99]"
                 >
                   <button
                     type="button"

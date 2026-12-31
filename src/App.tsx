@@ -164,41 +164,42 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [activeGameId]);
 
-  if (activeGame) {
-    return (
-      <GameHost
-        key={activeGame.id}
-        game={activeGame}
-        bestScore={stats.scores[activeGame.id] ?? 0}
-        unlockedLevel={stats.levels[activeGame.id] ?? 1}
-        savedSession={stats.sessions?.[activeGame.id]}
-        isFavorite={stats.favorites.includes(activeGame.id)}
-        muted={stats.muted}
-        difficulty={stats.difficulty}
-        onChangeDifficulty={handleChangeDifficulty}
-        onToggleFavorite={() => handleToggleFavorite(activeGame.id)}
-        onToggleMute={handleToggleMute}
-        onBack={() => setActiveGameId(null)}
-        onNext={handleNextGame}
-        onRecordScore={handleRecordScore}
-        onUnlockLevel={handleUnlockLevel}
-        onSaveSession={handleSaveSession}
-        onClearSession={handleClearSession}
-      />
-    );
-  }
-
   return (
-    <GameHub
-      stats={stats}
-      category={hubCategory}
-      query={hubQuery}
-      onChangeCategory={setHubCategory}
-      onChangeQuery={setHubQuery}
-      onSelectGame={handleSelectGame}
-      onToggleFavorite={handleToggleFavorite}
-      onToggleMute={handleToggleMute}
-      onChangeDifficulty={handleChangeDifficulty}
-    />
+    <>
+      <div className={activeGame ? 'hidden' : 'block'} aria-hidden={Boolean(activeGame)}>
+        <GameHub
+          stats={stats}
+          category={hubCategory}
+          query={hubQuery}
+          onChangeCategory={setHubCategory}
+          onChangeQuery={setHubQuery}
+          onSelectGame={handleSelectGame}
+          onToggleFavorite={handleToggleFavorite}
+          onToggleMute={handleToggleMute}
+          onChangeDifficulty={handleChangeDifficulty}
+        />
+      </div>
+      {activeGame && (
+        <GameHost
+          key={activeGame.id}
+          game={activeGame}
+          bestScore={stats.scores[activeGame.id] ?? 0}
+          unlockedLevel={stats.levels[activeGame.id] ?? 1}
+          savedSession={stats.sessions?.[activeGame.id]}
+          isFavorite={stats.favorites.includes(activeGame.id)}
+          muted={stats.muted}
+          difficulty={stats.difficulty}
+          onChangeDifficulty={handleChangeDifficulty}
+          onToggleFavorite={() => handleToggleFavorite(activeGame.id)}
+          onToggleMute={handleToggleMute}
+          onBack={() => setActiveGameId(null)}
+          onNext={handleNextGame}
+          onRecordScore={handleRecordScore}
+          onUnlockLevel={handleUnlockLevel}
+          onSaveSession={handleSaveSession}
+          onClearSession={handleClearSession}
+        />
+      )}
+    </>
   );
 }

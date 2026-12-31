@@ -87,6 +87,11 @@
   animation: hintPulse 1.4s ease-in-out infinite;
 }
 
+.game-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 132px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-modal-enter,
   .animate-tile-pop,

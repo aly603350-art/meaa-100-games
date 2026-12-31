@@ -18,21 +18,39 @@ interface ThreeStageShowcaseProps {
 // Pre-allocated helpers to prevent GC allocations inside the render loop
 const _targetPos = new THREE.Vector3(0, 1.32, 0);
 
-// Detect software WebGL once per session (for rendering cost only — never alters scene content!)
+// Detect software WebGL once per entire session so opening games never spawns throwaway contexts
+let cachedSoftwareGl: boolean | null = null;
 function detectSoftwareGl(): boolean {
-  if (typeof document === 'undefined') return true;
+  if (cachedSoftwareGl !== null) return cachedSoftwareGl;
+  if (typeof document === 'undefined') {
+    cachedSoftwareGl = true;
+    return true;
+  }
   try {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return true;
+    if (!gl) {
+      cachedSoftwareGl = true;
+      return true;
+    }
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param));
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    cachedSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    return cachedSoftwareGl;
   } catch {
+    cachedSoftwareGl = true;
     return true;
   }
+}
+
+function isMobilePerfProfile(): boolean {
+  if (typeof window === 'undefined') return true;
+  return (
+    window.innerWidth < 768 ||
+    Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+  );
 }
 
 function createBackdropDome(topHex: string, midHex: string, accentHex: string): {
@@ -112,6 +130,10 @@ function createAmbientMotes(sprite: THREE.Texture, colorHex: string): {
 export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprint, className }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
+  const [ready, setReady] = useState(false);
+  const blueprintRef = useRef(blueprint);
+  blueprintRef.current = blueprint;
+  const builtKeyRef = useRef('');
 
   const rigRef = useRef<StageRigRefs | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -135,73 +157,85 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
     const container = mountRef.current;
     if (!container) return;
 
-    const isSoftwareGl = detectSoftwareGl();
-    softGlRef.current = isSoftwareGl;
+    let cancelled = false;
+    let bootRaf = 0;
+    let bootTimer = 0;
+    let teardown: (() => void) | null = null;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
-        alpha: false,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      setFallback(true);
-      return;
-    }
+    const initScene = () => {
+      if (cancelled || !mountRef.current) return;
+      const bp = blueprintRef.current;
+      const isSoftwareGl = detectSoftwareGl();
+      const isLowPower = isSoftwareGl || isMobilePerfProfile();
+      softGlRef.current = isLowPower;
 
-    const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(dpr);
-    renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    renderer.domElement.style.display = 'block';
-    container.appendChild(renderer.domElement);
+      let renderer: THREE.WebGLRenderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: !isLowPower,
+          alpha: false,
+          powerPreference: isLowPower ? 'default' : 'high-performance',
+        });
+      } catch {
+        setFallback(true);
+        return;
+      }
+
+      const dpr = isSoftwareGl ? 1 : isLowPower ? Math.min(window.devicePixelRatio || 1, 1.4) : Math.min(window.devicePixelRatio || 1, 2);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.setPixelRatio(dpr);
+      renderer.shadowMap.enabled = !isLowPower;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
+      renderer.domElement.style.display = 'block';
+      container.appendChild(renderer.domElement);
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
     renderer.setSize(width, height, false);
 
     // Build shared procedural PBR texture set once
-    const textures = createProceduralTextures(renderer.capabilities.getMaxAnisotropy());
+    const textures = createProceduralTextures(isLowPower ? 1 : renderer.capabilities.getMaxAnisotropy());
     texturesRef.current = textures;
 
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    const bgMid = new THREE.Color(blueprint.palette.bgMid);
+    const bgMid = new THREE.Color(bp.palette.bgMid);
     scene.background = bgMid.clone();
     scene.fog = new THREE.FogExp2(bgMid.getHex(), 0.068);
 
     // Studio Gradient Sky Dome for seamless horizon & artifact-free bloom
     const dome = createBackdropDome(
-      blueprint.palette.bgTop,
-      blueprint.palette.bgMid,
-      blueprint.palette.accent
+      bp.palette.bgTop,
+      bp.palette.bgMid,
+      bp.palette.accent
     );
     domeMatRef.current = dome.material;
     scene.add(dome.mesh);
 
-    // Studio HDR-like PMREM reflections for polished metals & refractive gems
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
-    scene.environment = envTex;
-    pmrem.dispose();
+    // Studio HDR-like PMREM reflections (desktop GPU; skipped on mobile for instant boot!)
+    let envTex: THREE.Texture | null = null;
+    if (!isLowPower) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      envTex = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+      scene.environment = envTex;
+      pmrem.dispose();
+    }
 
     const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 45);
     camera.position.set(0, 2.35, 6.2);
     camera.lookAt(_targetPos);
 
     // --- Cinema 3-Point + RectAreaLight Softbox Studio Rig ---
-    const hemi = new THREE.HemisphereLight('#C2E2FF', '#111E36', 0.85);
+    const hemi = new THREE.HemisphereLight('#C2E2FF', '#111E36', isLowPower ? 1.15 : 0.85);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(blueprint.isBoss ? '#FFD2C9' : '#FFF3DC', 2.45);
+    const keyLight = new THREE.DirectionalLight(bp.isBoss ? '#FFD2C9' : '#FFF3DC', isLowPower ? 2.6 : 2.45);
     keyLight.position.set(4.8, 6.8, 5.4);
-    if (!isSoftwareGl) {
+    if (!isLowPower) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.near = 1;
@@ -218,15 +252,15 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
     keyLightRef.current = keyLight;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(blueprint.palette.secondary, 1.55);
+    const rimLight = new THREE.DirectionalLight(bp.palette.secondary, 1.75);
     rimLight.position.set(-4.8, 3.2, -4.6);
     rimLightRef.current = rimLight;
     scene.add(rimLight);
 
-    // Luxury RectAreaLight studio softboxes on hardware GPUs (skipped on software WebGL)
+    // Luxury RectAreaLight studio softboxes on desktop GPUs (skipped on mobile/software WebGL)
     let softboxWarm: THREE.RectAreaLight | null = null;
     let softboxCool: THREE.RectAreaLight | null = null;
-    if (!isSoftwareGl) {
+    if (!isLowPower) {
       RectAreaLightUniformsLib.init();
       softboxWarm = new THREE.RectAreaLight('#FFF2D2', 4.5, 4.2, 2.4);
       softboxWarm.position.set(4.5, 3.6, 2.6);
@@ -255,31 +289,32 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
 
     // Subtle reflective dark studio ground plane catching soft shadows
     const floorMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(blueprint.palette.bgTop).multiplyScalar(0.85),
+      color: new THREE.Color(bp.palette.bgTop).multiplyScalar(0.85),
       roughness: 0.58,
       metalness: 0.25,
     });
-    const studioFloor = new THREE.Mesh(new THREE.CircleGeometry(14, 48), floorMat);
+    const studioFloor = new THREE.Mesh(new THREE.CircleGeometry(14, isLowPower ? 32 : 48), floorMat);
     studioFloor.rotation.x = -Math.PI / 2;
     studioFloor.position.y = 0;
-    studioFloor.receiveShadow = !isSoftwareGl;
+    studioFloor.receiveShadow = !isLowPower;
     scene.add(studioFloor);
 
     // Drifting ambient 3D bokeh motes
-    const motes = createAmbientMotes(textures.sparkSprite, blueprint.palette.accent);
+    const motes = createAmbientMotes(textures.sparkSprite, bp.palette.accent);
     motesMatRef.current = motes.material;
     scene.add(motes.points);
 
     // Initial procedural 3D stage monument
-    const rig = buildStageMonument(blueprint, textures, isSoftwareGl);
+    const rig = buildStageMonument(bp, textures, isLowPower);
     rigRef.current = rig;
+    builtKeyRef.current = `${bp.gameId}-${bp.level}`;
     scene.add(rig.root);
 
-    // Post-processing HDR Bloom Composer (GPU only; direct render on software WebGL)
+    // Post-processing HDR Bloom Composer (desktop GPU only; fast direct render on mobile/software WebGL)
     let composer: EffectComposer | null = null;
     let bloomPass: UnrealBloomPass | null = null;
     let renderTarget: THREE.WebGLRenderTarget | null = null;
-    if (!isSoftwareGl) {
+    if (!isLowPower) {
       renderTarget = new THREE.WebGLRenderTarget(
         Math.max(1, Math.floor(width * dpr)),
         Math.max(1, Math.floor(height * dpr)),
@@ -291,7 +326,7 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
       composer.addPass(new RenderPass(scene, camera));
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(1, width * 0.5), Math.max(1, height * 0.5)),
-        0.34, // crisp subtle cinema glow (never washes out details)
+        0.34,
         0.48,
         0.86
       );
@@ -411,9 +446,10 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
     if (rigRef.current) {
       rigRef.current.beaconLight.userData.baseIntensity = rigRef.current.beaconLight.intensity;
     }
+    setReady(true);
     tick();
 
-    return () => {
+    teardown = () => {
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
@@ -438,13 +474,26 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
       if (softboxCool) scene.remove(softboxCool);
       textures.dispose();
       texturesRef.current = null;
-      envTex.dispose();
+      envTex?.dispose();
       composer?.dispose();
       renderTarget?.dispose();
       renderer.dispose();
       if (renderer.domElement.parentElement === container) {
         container.removeChild(renderer.domElement);
       }
+    };
+    };
+
+    // Paint GameHost modal & SagaStageMap immediately on frame 1; boot WebGL right after!
+    bootRaf = window.requestAnimationFrame(() => {
+      bootTimer = window.setTimeout(initScene, 40);
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(bootRaf);
+      window.clearTimeout(bootTimer);
+      teardown?.();
     };
     // Mount WebGL renderer once; stage changes swap only the procedural monument & colors below
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -454,7 +503,8 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
   useEffect(() => {
     const scene = sceneRef.current;
     const textures = texturesRef.current;
-    if (!scene || !textures) return;
+    const nextKey = `${blueprint.gameId}-${blueprint.level}`;
+    if (!scene || !textures || builtKeyRef.current === nextKey) return;
     if (rigRef.current) {
       disposeGroup(rigRef.current.root);
       scene.remove(rigRef.current.root);
@@ -462,6 +512,7 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
     const nextRig = buildStageMonument(blueprint, textures, softGlRef.current);
     nextRig.beaconLight.userData.baseIntensity = nextRig.beaconLight.intensity;
     rigRef.current = nextRig;
+    builtKeyRef.current = nextKey;
     scene.add(nextRig.root);
 
     const nextMid = new THREE.Color(blueprint.palette.bgMid);
@@ -509,10 +560,16 @@ export const ThreeStageShowcase: React.FC<ThreeStageShowcaseProps> = ({ blueprin
     <div
       ref={mountRef}
       aria-label={`مجسم ثلاثي الأبعاد فائق الواقعية للمرحلة ${blueprint.level}`}
-      className={`cursor-grab overflow-hidden rounded-xl active:cursor-grabbing ${className ?? ''}`}
+      className={`relative cursor-grab overflow-hidden rounded-xl active:cursor-grabbing ${className ?? ''}`}
       style={{
         background: `radial-gradient(circle at 50% 42%, ${blueprint.palette.accent}24, ${blueprint.palette.bgTop} 72%)`,
       }}
-    />
+    >
+      {!ready && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-bold text-white/60">
+          <span>{blueprint.modelName}</span>
+        </div>
+      )}
+    </div>
   );
 };

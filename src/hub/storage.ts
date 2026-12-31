@@ -56,11 +56,34 @@ export function loadHubStats(): HubStats {
   }
 }
 
-export function saveHubStats(stats: HubStats): void {
-  if (typeof window === 'undefined') return;
+let pendingStats: HubStats | null = null;
+let flushTimer: number | null = null;
+
+function flushHubStats(): void {
+  if (typeof window === 'undefined' || !pendingStats) return;
+  const toWrite = pendingStats;
+  pendingStats = null;
+  if (flushTimer !== null) {
+    window.clearTimeout(flushTimer);
+    flushTimer = null;
+  }
   try {
-    window.localStorage.setItem(HUB_KEY, JSON.stringify(stats));
+    window.localStorage.setItem(HUB_KEY, JSON.stringify(toWrite));
   } catch {
     // Ignore storage errors gracefully
   }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushHubStats);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushHubStats();
+  });
+}
+
+export function saveHubStats(stats: HubStats): void {
+  if (typeof window === 'undefined') return;
+  pendingStats = stats;
+  if (flushTimer !== null) return;
+  flushTimer = window.setTimeout(flushHubStats, 120);
 }
